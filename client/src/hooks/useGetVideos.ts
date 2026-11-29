@@ -8,7 +8,7 @@ import { videoService } from '../api/video.service.ts'
  * @param filters - Dynamic parameters matching `GetVideosQueryParams`
 */
 
-export const useGetVideos = (filters: GetVideosQueryParams = {}) => {
+export const useGetVideos = (filters: GetVideosQueryParams = {}, enabled = true) => {
     
     const { searchQuery, userId, sortBy, sortType, limit = 10 } = filters;
 
@@ -35,6 +35,8 @@ export const useGetVideos = (filters: GetVideosQueryParams = {}) => {
 
         placeholderData: (previousData) => previousData,
 
-        staleTime: 2 * 60 * 1000
+        staleTime: 2 * 60 * 1000,
+
+        enabled
     });
 };
