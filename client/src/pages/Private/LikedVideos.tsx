@@ -103,6 +103,7 @@ const LikedVideos = () => {
                         <div
                             key={`${video._id}-${index}`}
                             className='relative flex flex-col sm:flex-row gap-3.5 sm:gap-4 bg-white dark:bg-zinc-900/40 p-3 rounded-2xl border border-zinc-200/50 dark:border-zinc-800/60 hover:shadow-md hover:border-purple-500/30 dark:hover:border-purple-500/20 transition-all duration-200 group'
+                            title={video.title}
                         >
                             <Link
                                 to={`/watch/${video._id}`}
@@ -143,18 +144,20 @@ const LikedVideos = () => {
                                         <div className='text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1'>
                                             <span className='inline-flex items-center gap-1 shrink-0'>
                                                 <Eye size={12} />
-                                                <span title={`${video.views.toLocaleString()} views`}>
-                                                    {video.views.toLocaleString()} views
+                                                <span title={`${video.views} ${video.views === 1 ? 'view' : 'views'}`}>
+                                                    {video.views}{' '}
+                                                    {video.views === 1 ? 'view': 'views'}
                                                 </span>
                                             </span>
                                             <span className='shrink-0'>•</span>
                                             <span
                                                 className='wrap-break-word'
-                                                title={video.createdAt ? format(new Date(video.createdAt), 'PPpp') : ''}
+                                                title={`${video.createdAt ? format(video.createdAt, "EEE, MMM dd, yyyy, HH:mm:ss O") : 'Recently'}`}
                                             >
                                                 {video.createdAt
                                                     ? formatDistanceToNow(new Date(video.createdAt), {
-                                                          addSuffix: true,
+                                                        addSuffix: true,
+                                                        includeSeconds: true
                                                       })
                                                     : 'Recently'}
                                             </span>

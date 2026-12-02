@@ -176,20 +176,19 @@ const Channel = () => {
 
                             {/* aggregation counts */}
                             <div className='flex items-center gap-2 mt-3 px-2 text-xs md:text-sm text-zinc-500 dark:text-zinc-400 font-medium'>
-                                <span title={`${channel.subscribersCount} subscribers`}>
-                                    {channel.subscribersCount} subscribers
+                                <span title={`${channel.subscribersCount} ${channel.subscribersCount === 1 ? 'subscriber' : 'subscribers'}`}>
+                                    {channel.subscribersCount}{' '}
+                                    {channel.subscribersCount === 1 ? 'subscriber' : 'subscribers'}
                                 </span>
-
-                                <span className='size-1 bg-zinc-300 dark:bg-zinc-700 rounded-full' />
-
+                                &bull;
                                 {isOwner ? (
                                     <Link
                                         to='/subscriptions'
-                                        title={`${channel.channelsSubscribedToCount} subscriptions`}
+                                        title={`${channel.channelsSubscribedToCount} ${channel.channelsSubscribedToCount === 1 ? 'subscription' : 'subscriptions'}`}
                                         className='hover:underline text-zinc-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 transition-colors'
                                     >
                                         {channel.channelsSubscribedToCount}{' '}
-                                        subscriptions
+                                        {channel.channelsSubscribedToCount === 1 ? 'subscription' : 'subscriptions'}
                                     </Link>
                                 ) : (
                                     <span
@@ -199,9 +198,7 @@ const Channel = () => {
                                         subscriptions
                                     </span>
                                 )}
-
-                                <span className='size-1 bg-zinc-300 dark:bg-zinc-700 rounded-full' />
-
+                                &bull;
                                 <button
                                     type='button'
                                     onClick={() => handleTabChange('videos')}
@@ -326,6 +323,7 @@ const Channel = () => {
                                                 key={video._id}
                                                 to={`/watch/${video._id}`}
                                                 className='group flex flex-col gap-2.5'
+                                                title={video.title}
                                             >
                                                 <div className='aspect-video w-full rounded-xl overflow-hidden bg-zinc-200 dark:bg-zinc-800 relative'>
                                                     {video.thumbnail ? (
@@ -346,14 +344,15 @@ const Channel = () => {
                                                         {video.title}
                                                     </h3>
                                                     <div className='flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 mt-1'>
-                                                        <span>
+                                                        <span title={`${video.views} ${video.views === 1 ? 'view' : 'views'}`}>
                                                             {video.views}{' '}
                                                             {video.views === 1 ? 'view' : 'views'}
                                                         </span>
                                                         <span className='size-1 bg-zinc-400 dark:bg-zinc-600 rounded-full' />
-                                                        <span title={format(channel.createdAt, "EEE, MMM dd, yyyy, hh:mm:ss a O")}>
+                                                        <span title={format(video.createdAt, "EEE, MMM dd, yyyy, HH:mm:ss O")}>
                                                             {formatDistanceToNow(new Date(video.createdAt), {
                                                                     addSuffix: true,
+                                                                    includeSeconds: true
                                                                 },
                                                             )}
                                                         </span>
@@ -417,10 +416,10 @@ const Channel = () => {
                                         </span>
                                         <span
                                             className='text-xs'
-                                            title={format(channel.createdAt, "EEE, MMM dd, yyyy, hh:mm:ss a O")}
+                                            title={format(channel.createdAt, "EEE, MMM dd, yyyy, HH:mm:ss O")}
                                         >
                                             {channel.createdAt ?
-                                                format(channel.createdAt, "EEE, MMM dd, yyyy, hh:mm:ss a O")
+                                                format(channel.createdAt, "EEE, MMM dd, yyyy, HH:mm:ss O")
                                                 : 'Recently'
                                             }{' '}
                                             (

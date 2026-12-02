@@ -153,20 +153,20 @@ const Subscriptions = () => {
                                             </Link>
                                         </div>
 
-                                        {/*<p className='text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 truncate'>
-                                            @{channel.username}
-                                        </p>*/}
-
                                         <Link
                                             to={`/c/${channel?.username}`}
                                             className='hover:underline text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 transition-colors'
+                                            title={`@${channel?.username}`}
                                         >
                                             @{channel?.username}
                                         </Link>
 
                                         {/* Stats & Subscribed Date */}
                                         <div className='text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1'>
-                                            <span className='inline-flex items-center gap-1 shrink-0'>
+                                            <span
+                                                className='inline-flex items-center gap-1 shrink-0'
+                                                title={`${channel.totalVideos} ${channel.totalVideos === 1 ? 'video' : 'videos'}`}
+                                            >
                                                 <Video size={12} />
                                                 <span>
                                                     {channel.totalVideos}{' '}
@@ -176,14 +176,16 @@ const Subscriptions = () => {
 
                                             {createdAt && (
                                                 <>
-                                                    <span className='shrink-0'>•</span>
+                                                    {/*<span className='shrink-0'>•</span>*/}
+                                                    &bull;
                                                     <span
                                                         className='wrap-break-word'
-                                                        title={format(new Date(createdAt), 'PPpp')}
+                                                        title={format(createdAt, "EEE, MMM dd, yyyy, HH:mm:ss O")}
                                                     >
                                                         Subscribed{' '}
                                                         {formatDistanceToNow(new Date(createdAt), {
                                                             addSuffix: true,
+                                                            includeSeconds: true
                                                         })}
                                                     </span>
                                                 </>
