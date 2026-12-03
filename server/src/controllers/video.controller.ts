@@ -353,7 +353,33 @@ const getAllVideos = async (req: Request<{}, {}, {}, GetAllVideosQueryType>, res
         });
     }
 
+    // if (userId) {
+    //     pipeline.push({
+    //         $match: {
+    //             owner: new mongoose.Types.ObjectId(userId)
+    //         }
+    //     });
+    // }
+
+    // const isOwnerRequesting = Boolean(userId && req.user?._id.toString() === userId.toString());
+
+    // if (!isOwnerRequesting) {
+    //     pipeline.push({
+    //         $match: {
+    //             isPublished: true
+    //         }
+    //     });
+    // }
+
     if (userId) {
+        if (!req.user) {
+            throw new ApiError(401, "Unauthorized request! You don't have permission to view this channel's videos");
+        }
+        
+        if (!mongoose.Types.ObjectId.isValid(userId)) {
+            throw new ApiError(400, 'Invalid user');
+        }
+
         pipeline.push({
             $match: {
                 owner: new mongoose.Types.ObjectId(userId)
@@ -361,15 +387,12 @@ const getAllVideos = async (req: Request<{}, {}, {}, GetAllVideosQueryType>, res
         });
     }
 
-    const isOwnerRequesting = Boolean(userId && req.user?._id.toString() === userId.toString());
-
-    if (!isOwnerRequesting) {
-        pipeline.push({
-            $match: {
-                isPublished: true
-            }
-        });
-    }
+    // Keeping drafts in /studio in client; only published videos belong on public/channel feeds
+    pipeline.push({
+        $match: {
+            isPublished: true
+        }
+    });
 
     pipeline.push({
         $sort: {
