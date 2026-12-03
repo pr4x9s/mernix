@@ -103,7 +103,7 @@ const Search = () => {
                                 <img
                                     src={video.thumbnail}
                                     alt={video.title}
-                                    className='h-full w-full object-cover group-hover:scale-102 transition-transform duration-300'
+                                    className='size-full object-cover group-hover:scale-102 transition-transform duration-300'
                                     loading='lazy'
                                 />
                                 <span className='absolute bottom-2 right-2 flex items-center gap-1 rounded bg-black/75 px-2 py-0.5 text-xs font-medium text-white tracking-wide z-20'>
@@ -127,10 +127,16 @@ const Search = () => {
                                     {/* Views & Performance Data */}
                                     <p className='text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 flex items-center gap-1.5'>
                                         <Eye size={12} />
-                                        <span title={`${video.views.toLocaleString()} views`}>{video.views.toLocaleString()} views</span>
-                                        <span>•</span>
-                                        <span title={video.createdAt ? format(new Date(video.createdAt), 'HH:mm:ss') : ''}>
-                                            {video.createdAt ? formatDistanceToNow(new Date(video.createdAt), { addSuffix: true }) : 'Recently'}
+                                        <span title={`${video.views} ${video.views === 1 ? 'view' : 'views'}`}>
+                                            {video.views}{' '}{video.views === 1 ? 'view' : 'views'}
+                                        </span>
+                                        &bull;
+                                        <span title={video.createdAt ? (format(video.createdAt, "EEE, MMM dd, yyyy, HH:mm:ss O")) : 'Recently'}>
+                                            {formatDistanceToNow(new Date(video.createdAt), {
+                                                    addSuffix: true,
+                                                    includeSeconds: true
+                                                },
+                                            )}
                                         </span>
                                     </p>
 
@@ -138,8 +144,8 @@ const Search = () => {
                                     <div className='flex items-center gap-2 mt-3.5 relative z-30'>
                                         <img
                                             src={video.owner.avatar}
-                                            alt=''
-                                            className='h-6 w-6 rounded-full object-cover border border-zinc-200 dark:border-zinc-700'
+                                            alt={video.owner.firstName.charAt(0)}
+                                            className='size-6 rounded-full object-cover border border-zinc-200 dark:border-zinc-700'
                                         />
                                         <Link
                                             to={`/c/${video.owner.username}`}
