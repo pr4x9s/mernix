@@ -124,9 +124,9 @@ const Home = () => {
                                 </Link>
                                 <p
                                     className='text-xs text-zinc-500 dark:text-zinc-400 mt-0.5'
-                                    title={format(video.createdAt, 'PPPPpppp')}
+                                    title={format(video.createdAt, "EEE, MMM dd, yyyy, HH:mm:ss O")}
                                 >
-                                    {video.views} views • {formatDistanceToNow(new Date(video.createdAt), { addSuffix: true, includeSeconds: true })}
+                                    {video.views} views &bull; {formatDistanceToNow(new Date(video.createdAt), { addSuffix: true, includeSeconds: true })}
                                 </p>
                             </div>
                         </div>

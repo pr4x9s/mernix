@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { verifyJWT } from '../middlewares/auth.middleware.ts'
+import { optionalVerifyJWT, verifyJWT } from '../middlewares/auth.middleware.ts'
 import { uploadImage } from '../middlewares/multer.middleware.ts'
 import { handlePublishVideoUploads } from '../middlewares/upload.middleware.ts'
 import { validate } from '../middlewares/validate.middleware.ts'
@@ -8,7 +8,7 @@ import { deleteVideo, getAllVideos, getVideoById, publishAVideo, togglePublishSt
 
 const videoRouter = Router();
 
-videoRouter.route('/get-videos').get(validate({ query: getAllVideosQuerySchema }), getAllVideos);
+videoRouter.route('/get-videos').get(optionalVerifyJWT, validate({ query: getAllVideosQuerySchema }), getAllVideos);
 
 videoRouter.use(verifyJWT);
 

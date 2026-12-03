@@ -221,7 +221,7 @@ const StudioVideosTable = ({
             cell: (info) => {
                 return <span
                             className='text-zinc-500 dark:text-zinc-400 text-xs font-sans font-medium'
-                            title={format(info.getValue(), 'PPPPpppp')}
+                            title={format(info.getValue(), "EEE, MMM dd, yyyy, HH:mm:ss O")}
                         >
                             {formatDistanceToNow(new Date(info.getValue()), { addSuffix: true, includeSeconds: true })}
                         </span>;
@@ -248,7 +248,7 @@ const StudioVideosTable = ({
             cell: (info) => {
                 return <span
                             className='text-zinc-500 dark:text-zinc-400 text-xs font-sans font-medium'
-                            title={format(info.getValue(), 'PPPPpppp')}
+                            title={format(info.getValue(), 'EEE, MMM dd, yyyy, HH:mm:ss O')}
                         >
                             {formatDistanceToNow(new Date(info.getValue()), { addSuffix: true, includeSeconds: true })}
                         </span>;
