@@ -4,6 +4,8 @@ A modern full-stack video sharing platform inspired by YouTube, built using Type
 
 Mernix is being developed as a large-scale learning project focused on real-world full-stack application architecture, backend engineering, authentication systems, scalable API design, database modeling, and modern frontend development practices.
 
+<a href="https://www.buymeacoffee.com/prantik" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-violet.png" alt="Buy Me a Coffee" style="height: 50px !important;width: 217px !important;" ></a>
+
 ---
 
 ## 🚀 Current Status
