@@ -52,7 +52,7 @@ const addVideoToPlaylist = async (req: Request<PlaylistParams>, res: Response) =
         throw new ApiError(404, 'Video does not exist');
     }
 
-    if (!video.isPublished && video.owner.equals(req.user?._id)) {
+    if (!video.isPublished && !video.owner.equals(req.user?._id)) {
         throw new ApiError(403, 'Unauthorized! This video is private and cannot be added to your playlist');
     }
 
@@ -256,7 +256,14 @@ const getPlaylistById = async (req: Request<PlaylistParams, {}, {}, GetAllVideos
                 pipeline: [
                     {
                         $match: {
-                            isPublished:true
+                            $or: [
+                                {
+                                    isPublished: true
+                                },
+                                {
+                                    owner: new mongoose.Types.ObjectId(req.user?._id)
+                                }
+                            ]
                         }
                     },
                     {
