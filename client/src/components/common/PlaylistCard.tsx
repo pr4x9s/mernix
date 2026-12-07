@@ -131,7 +131,7 @@ const PlaylistCard = ({
                     </p>
     
                     {playlist.description && (
-                        <p className='text-xs text-zinc-500 dark:text-zinc-400 line-clamp-1 mt-0.5'>
+                        <p className='text-xs text-zinc-500 dark:text-zinc-400 line-clamp-1 mt-0.5' title={playlist.description}>
                             {playlist.description}
                         </p>
                     )}
