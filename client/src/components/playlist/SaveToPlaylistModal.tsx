@@ -4,7 +4,7 @@ import { Check, Loader2, Plus, X } from 'lucide-react'
 import { useAddVideoToPlaylist, usePlaylistById, useRemoveVideoToPlaylist, useUserPlaylists } from '../../hooks/usePlaylists.ts'
 import { useAuthStore } from '../../store/authStore.ts'
 import type { PlaylistIdStr, UserPlaylistSummary, VideoIdStr } from '../../types/types.ts'
-import { Button, PlaylistFormModal } from './index.ts'
+import { Button, PlaylistFormModal } from '../common/index.ts'
 
 
 

@@ -4,8 +4,7 @@ import { ListVideo, Plus } from 'lucide-react'
 import { Commet } from 'react-loading-indicators'
 import { useDeletePlaylist, useUserPlaylists } from '../../hooks/usePlaylists.ts'
 import type { UserPlaylistSummary } from '../../types/types.ts'
-import { Button, ConfirmationModal, PlaylistCard } from './index.ts'
-import PlaylistFormModal from './PlaylistFormModal.tsx'
+import { Button, ConfirmationModal, PlaylistCard, PlaylistFormModal } from '../common/index.ts'
 
 
 
