@@ -9,13 +9,11 @@ import { useToggleSubscription } from '../../hooks/useSubscription.ts'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useGetVideos } from '../../hooks/useGetVideos.ts'
 import { useInView } from 'react-intersection-observer'
-import { useAuthStore } from '../../store/authStore.ts'
 
 
 
 const Channel = () => {
-
-    const { isAuthenticated, setLoginModalOpen } = useAuthStore();
+    
     const { channel, isLoading, isError, isOwner, username, error } = useChannelProfile();
 
     const { mutate: toggleSubscription, isPending: isToggling } = useToggleSubscription();
@@ -112,12 +110,6 @@ const Channel = () => {
         e.preventDefault();
         e.stopPropagation();
         setOpenVideoMenuId(null);
-
-        if (!isAuthenticated) {
-            setLoginModalOpen(true);
-            return;
-        }
-
         setSavingVideoId(videoId);
     };
 
