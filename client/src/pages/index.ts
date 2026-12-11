@@ -14,6 +14,8 @@ const StudioMyVideos = lazy(() => import('./Private/studio/StudioMyVideos.tsx'))
 const StudioCreator = lazy(() => import('./Private/studio/StudioCreator.tsx'));
 const LikedVideos = lazy(() => import('./Private/LikedVideos.tsx'));
 const Subscriptions = lazy(() => import('./Private/Subscriptions.tsx'));
+const Playlists = lazy(() => import('./Private/Playlists.tsx'));
+const Playlist = lazy(() => import('./Private/Playlist.tsx'));
 
 
 export {
@@ -30,4 +32,6 @@ export {
     StudioCreator,
     LikedVideos,
     Subscriptions,
+    Playlists,
+    Playlist,
 }
