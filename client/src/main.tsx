@@ -3,7 +3,7 @@ import './index.css'
 import App from './App.tsx'
 import { Suspense } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
-import { Channel, CreatorDashboard, Home, LikedVideos, Login, ProfileSettings, Register, SearchResults, WatchHistory, Subscriptions, Playlists } from './pages/index.ts'
+import { Channel, CreatorDashboard, Home, LikedVideos, Login, ProfileSettings, Register, SearchResults, WatchHistory, Subscriptions, Playlists, Playlist } from './pages/index.ts'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './providers/AuthProvider.tsx'
 import { AuthLayout, DashboardLayout } from './components/layouts/index.ts'
@@ -95,6 +95,16 @@ const router = createBrowserRouter([
                             <AuthLayout authentication={true}>
                                 <Suspense>
                                     <Playlists />
+                                </Suspense>
+                            </AuthLayout>
+                        ),
+                    },
+                    {
+                        path: 'playlist/:playlistId',
+                        element: (
+                            <AuthLayout authentication={true}>
+                                <Suspense>
+                                    <Playlist />
                                 </Suspense>
                             </AuthLayout>
                         ),
