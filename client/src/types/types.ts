@@ -94,6 +94,7 @@ export interface GetVideosQueryParams {
     sortBy?: string;
     sortType?: 'asc' | 'desc';
     userId?: string;
+    videoId?: VideoIdStr;
 }
 
 export interface PublishVideoPayload {
@@ -168,6 +169,7 @@ export interface UserPlaylistSummary {
     videoCount: number;
     thumbnailVideo?: string;
     updatedAt: string;
+    containsVideo?: boolean;
 }
 
 // ========= Utility based types =========
