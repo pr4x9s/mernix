@@ -112,7 +112,7 @@ const Playlist = () => {
 
             <section className='w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-8 py-6 md:py-8 text-zinc-900 dark:text-zinc-100 animate-in fade-in duration-300'>
                 <div className='flex flex-col lg:flex-row gap-6 lg:gap-8 items-start'>
-                    {/* Left Sticky Playlist Summary Card (YouTube Style) */}
+                    {/* Left Sticky Playlist Summary Card */}
                     <aside className='w-full lg:w-88 xl:w-96 shrink-0 lg:sticky lg:top-6 rounded-3xl p-5 sm:p-6 bg-linear-to-b from-purple-600/15 via-zinc-100/90 to-zinc-100 dark:from-purple-900/30 dark:via-zinc-900/90 dark:to-zinc-900 border border-zinc-200/80 dark:border-zinc-800/80 shadow-sm'>
                         <div className='aspect-video w-full rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-800 relative shadow-md mb-5 group'>
                             {coverThumbnail ? (
