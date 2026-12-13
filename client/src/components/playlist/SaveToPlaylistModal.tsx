@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useInView } from 'react-intersection-observer'
 import { Check, Loader2, Plus, X } from 'lucide-react'
-import { useAddVideoToPlaylist, usePlaylistById, useRemoveVideoToPlaylist, useUserPlaylists } from '../../hooks/usePlaylists.ts'
+import { useAddVideoToPlaylist, useRemoveVideoToPlaylist, useUserPlaylists } from '../../hooks/usePlaylists.ts'
 import { useAuthStore } from '../../store/authStore.ts'
 import type { PlaylistIdStr, UserPlaylistSummary, VideoIdStr } from '../../types/types.ts'
 import { Button, PlaylistFormModal } from '../common/index.ts'
@@ -19,14 +19,12 @@ interface PlaylistRowProps {
 }
 
 
-const PlaylistCheckboxRow = ({ playlist, videoId, isOpen, isAnyPending, isRowPending, overrideChecked, onToggle }: PlaylistRowProps) => {
-    
-    const { data, isLoading: isLoadingMembership } = usePlaylistById(playlist._id, { page: 1, limit: 100 }, isOpen);
+const PlaylistCheckboxRow = ({ playlist, isAnyPending, isRowPending, overrideChecked, onToggle }: PlaylistRowProps) => {
 
-    const serverContainsVideo = Boolean(data?.data?.videos?.docs?.some((video) => video._id === videoId));
+    const serverContainsVideo = Boolean(playlist.containsVideo);
 
     const isChecked = overrideChecked !== undefined ? overrideChecked : serverContainsVideo;
-    const isDisabled = isAnyPending || isLoadingMembership || isRowPending;
+    const isDisabled = isAnyPending || isRowPending;
 
     return (
         <label
@@ -55,7 +53,7 @@ const PlaylistCheckboxRow = ({ playlist, videoId, isOpen, isAnyPending, isRowPen
                             : 'border-zinc-400 dark:border-zinc-600 bg-transparent'
                     }`}
                 >
-                    {isRowPending || isLoadingMembership ? (
+                    {isRowPending ? (
                         <Loader2
                             size={12}
                             className='animate-spin text-purple-500'
@@ -101,8 +99,8 @@ const SaveToPlaylistModal = ({ isOpen, onClose, videoId }: SaveToPlaylistModalPr
         isFetchingNextPage,
     } = useUserPlaylists(
         user?._id,
-        { limit: 20 },
-        isOpen && Boolean(user?._id),
+        { limit: 10, videoId: videoId ?? undefined },
+        isOpen && Boolean(user?._id) && Boolean(videoId),
     );
 
     const { mutate: addVideo } = useAddVideoToPlaylist();
@@ -255,15 +253,9 @@ const SaveToPlaylistModal = ({ isOpen, onClose, videoId }: SaveToPlaylistModalPr
                                         playlist={playlist}
                                         videoId={videoId}
                                         isOpen={isOpen}
-                                        isAnyPending={Boolean(
-                                            pendingPlaylistId,
-                                        )}
-                                        isRowPending={
-                                            pendingPlaylistId === playlist._id
-                                        }
-                                        overrideChecked={
-                                            overrideMap[playlist._id]
-                                        }
+                                        isAnyPending={Boolean(pendingPlaylistId)}
+                                        isRowPending={pendingPlaylistId === playlist._id}
+                                        overrideChecked={overrideMap[playlist._id]}
                                         onToggle={handleTogglePlaylist}
                                     />
                                 ))}
