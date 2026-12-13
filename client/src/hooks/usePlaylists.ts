@@ -8,10 +8,10 @@ import type { AxiosError } from 'axios'
 
 
 export const useUserPlaylists = (userId?: string, params: Omit<GetVideosQueryParams, 'page'> = {}, enabled = true) => {
-    const { limit = 10, sortBy, sortType, searchQuery } = params;
+    const { limit = 10, sortBy, sortType, searchQuery, videoId } = params;
 
     return useInfiniteQuery<AuthResponse<PaginatedResponse<UserPlaylistSummary>>, AxiosError<ApiErrorResponse>>({
-        queryKey: ['playlists', 'user', userId, { limit, sortBy, sortType, searchQuery }],
+        queryKey: ['playlists', 'user', userId, { limit, sortBy, sortType, searchQuery, videoId }],
         
         queryFn: async ({ pageParam = 1 }) => {
             return playlistService.getUserPlaylists(userId!, {
