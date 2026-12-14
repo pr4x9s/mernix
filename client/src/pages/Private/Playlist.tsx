@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { format, formatDistanceToNow } from 'date-fns'
-import { ArrowLeft, Clock, Eye, Globe, ListVideo, Lock, Pencil, Play, Trash2 } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Clock, Eye, Globe, ListVideo, Loader2, Lock, Pencil, Play, RefreshCw, Trash2 } from 'lucide-react'
 import { Commet } from 'react-loading-indicators'
 import { useDeletePlaylist, usePlaylistById, useRemoveVideoToPlaylist } from '../../hooks/usePlaylists.ts'
 import { useAuthStore } from '../../store/authStore.ts'
 import type { PlaylistIdStr, VideoIdStr } from '../../types/types.ts'
 import { formatDuration } from '../../utils/formatDuration.ts'
 import { Button, ConfirmationModal, PlaylistFormModal } from '../../components/common/index.ts'
+import { useInView } from 'react-intersection-observer'
 
 
 
@@ -27,10 +28,29 @@ const Playlist = () => {
     const [isDeletePlaylistModalOpen, setIsDeletePlaylistModalOpen] = useState(false);
     const [removingVideo, setRemovingVideo] = useState<RemovingVideoTarget | null>(null);
 
-    const { data: playlistResponse, isLoading, isError, error } = usePlaylistById(playlistId, { page: 1, limit: 10 }, Boolean(playlistId));
+    const {
+        data: playlistPages,
+        isLoading,
+        isError,
+        error,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isFetchNextPageError
+    } = usePlaylistById(playlistId, { limit: 10 }, Boolean(playlistId));
 
     const { mutate: deletePlaylist, isPending: isDeletingPlaylist } = useDeletePlaylist();
     const { mutate: removeVideoFromPlaylist, isPending: isRemovingVideo } = useRemoveVideoToPlaylist();
+
+    const { ref: loadMoreRef, inView } = useInView({
+        threshold: 0.1
+    });
+
+    useEffect(() => {
+        if (inView && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
+            fetchNextPage();
+        }
+    }, [inView, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
     
     const handleConfirmDeletePlaylist = () => {
         if (!playlistId) return;
@@ -68,8 +88,8 @@ const Playlist = () => {
         );
     }
 
-    const playlistDetails = playlistResponse?.data;
-    const playlist = playlistDetails?.playlist;
+    const firstPageData = playlistPages?.pages[0].data;
+    const playlist = firstPageData?.playlist;
 
     if (isError || !playlist) {
         return (
@@ -100,8 +120,8 @@ const Playlist = () => {
         );
     }
 
-    const videos = playlistDetails?.videos?.docs ?? [];
-    const totalVideos = playlistDetails?.videos?.totalDocs ?? videos.length;
+    const videos = playlistPages?.pages.flatMap((page) => page.data.videos.docs) ?? [];
+    const totalVideos = firstPageData?.videos?.totalDocs ?? videos.length;
     const coverThumbnail = videos[0]?.thumbnail || null;
     const isOwner = Boolean(user?._id && playlist.owner === user._id);
     const firstVideo = videos[0];
@@ -397,6 +417,35 @@ const Playlist = () => {
                                         )}
                                     </div>
                                 ))}
+
+                                {isFetchNextPageError ? (
+                                    <div className='flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 rounded-2xl border border-red-500/20 bg-red-500/5 text-xs text-red-600 dark:text-red-400'>
+                                        <span className='inline-flex items-center gap-2 font-medium'>
+                                            <AlertCircle size={15} className='shrink-0' />
+                                            Failed to load more videos.
+                                        </span>
+                                        <button
+                                            type='button'
+                                            onClick={() => (fetchNextPage as () => void)()}
+                                            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 font-semibold transition-colors cursor-pointer'
+                                        >
+                                            <RefreshCw size={13} />
+                                            Retry
+                                        </button>
+                                    </div>
+                                ) : hasNextPage ? (
+                                    <div
+                                        ref={loadMoreRef}
+                                        className='py-4 flex justify-center'
+                                    >
+                                        {isFetchingNextPage && (
+                                            <Loader2
+                                                size={20}
+                                                className='animate-spin text-purple-600'
+                                            />
+                                        )}
+                                    </div>
+                                ) : null}
                             </div>
                         )}
                     </div>
