@@ -9,6 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview"
   },
+  "author": "Prantik Ghosh",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "dependencies": {
     "@hookform/resolvers": "7.0.9",
     "@tailwindcss/vite": "4.3.5",
