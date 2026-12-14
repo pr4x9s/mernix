@@ -463,6 +463,23 @@ server/dev/feature-y    → Server feature branches
 
 ---
 
+### Contributor License Agreement (CLA)
+
+By submitting a pull request or contribution to `mernix`, you confirm that:
+1. The code is your own original work and you have the right to submit it.
+2. You grant **Prantik Ghosh** a perpetual, worldwide, non-exclusive, royalty-free, irrevocable license to use, modify, distribute, sublicense, and commercially monetize your contribution in this project or derivative works.
+
+---
+
+# 📄 License
+
+This project uses the **PolyForm Noncommercial License 1.0.0** — see [LICENSE](./LICENSE) for full terms.
+
+* **Permitted:** Personal, educational, research, and noncommercial use, modification, and contributions.
+* **Prohibited:** Selling, commercial hosting, or monetizing this software or derivative works without written permission from **Prantik Ghosh**.
+
+---
+
 # 👨‍💻 Author
 
 ### Prantik Ghosh
