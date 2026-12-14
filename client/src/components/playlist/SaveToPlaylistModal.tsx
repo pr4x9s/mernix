@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useInView } from 'react-intersection-observer'
-import { Check, Loader2, Plus, X } from 'lucide-react'
+import { AlertCircle, Check, Loader2, Plus, RefreshCw, X } from 'lucide-react'
 import { useAddVideoToPlaylist, useRemoveVideoToPlaylist, useUserPlaylists } from '../../hooks/usePlaylists.ts'
 import { useAuthStore } from '../../store/authStore.ts'
 import type { PlaylistIdStr, UserPlaylistSummary, VideoIdStr } from '../../types/types.ts'
@@ -94,9 +94,12 @@ const SaveToPlaylistModal = ({ isOpen, onClose, videoId }: SaveToPlaylistModalPr
     const {
         data: playlistPages,
         isLoading,
+        isError,
+        error,
         fetchNextPage,
         hasNextPage,
         isFetchingNextPage,
+        isFetchNextPageError
     } = useUserPlaylists(
         user?._id,
         { limit: 10, videoId: videoId ?? undefined },
@@ -109,10 +112,10 @@ const SaveToPlaylistModal = ({ isOpen, onClose, videoId }: SaveToPlaylistModalPr
     const { ref: loadMoreRef, inView } = useInView({ threshold: 0.1 });
 
     useEffect(() => {
-        if (inView && hasNextPage && !isFetchingNextPage) {
+        if (inView && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
             fetchNextPage();
         }
-    }, [inView, hasNextPage, isFetchingNextPage, fetchNextPage]);
+    }, [inView, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
     useEffect(() => {
         if (isOpen) {
@@ -123,7 +126,8 @@ const SaveToPlaylistModal = ({ isOpen, onClose, videoId }: SaveToPlaylistModalPr
     useEffect(() => {
         if (isOpen) {
             document.body.style.overflow = 'hidden';
-        } else {
+        }
+        else {
             document.body.style.overflow = 'unset';
         }
 
@@ -240,10 +244,16 @@ const SaveToPlaylistModal = ({ isOpen, onClose, videoId }: SaveToPlaylistModalPr
                                     />
                                 ))}
                             </div>
+                        ) : isError ? (
+                            <div className='flex flex-col items-center justify-center py-8 px-4 text-center'>
+                                <AlertCircle size={24} className='text-red-500 mb-2' />
+                                <p className='text-xs font-medium text-red-600 dark:text-red-400'>
+                                    {error?.response?.data?.message || error?.message || 'Failed to load playlists.'}
+                                </p>
+                            </div>
                         ) : playlists.length === 0 ? (
                             <p className='text-xs text-zinc-500 dark:text-zinc-400 text-center py-8 px-4'>
-                                No playlists yet. Create one below to save this
-                                video.
+                                No playlists yet. Create one below to save this video.
                             </p>
                         ) : (
                             <>
@@ -260,7 +270,22 @@ const SaveToPlaylistModal = ({ isOpen, onClose, videoId }: SaveToPlaylistModalPr
                                     />
                                 ))}
 
-                                {hasNextPage && (
+                                {isFetchNextPageError ? (
+                                    <div className='flex items-center justify-between gap-2 px-3 py-2 mt-1 rounded-xl border border-red-500/20 bg-red-500/5 text-xs text-red-600 dark:text-red-400'>
+                                        <span className='inline-flex items-center gap-1.5 font-medium truncate'>
+                                            <AlertCircle size={13} className='shrink-0' />
+                                            Failed to load more.
+                                        </span>
+                                        <button
+                                            type='button'
+                                            onClick={() => (fetchNextPage as () => void)()}
+                                            className='inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 font-semibold shrink-0 transition-colors cursor-pointer'
+                                        >
+                                            <RefreshCw size={12} />
+                                            Retry
+                                        </button>
+                                    </div>
+                                ) : hasNextPage ? (
                                     <div
                                         ref={loadMoreRef}
                                         className='py-2 flex justify-center'
@@ -272,7 +297,7 @@ const SaveToPlaylistModal = ({ isOpen, onClose, videoId }: SaveToPlaylistModalPr
                                             />
                                         )}
                                     </div>
-                                )}
+                                ) : null}
                             </>
                         )}
                     </div>
