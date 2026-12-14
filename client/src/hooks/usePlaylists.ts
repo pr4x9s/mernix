@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { ApiErrorResponse, AuthResponse, GetVideosQueryParams, PaginatedResponse, PlaylistDetailsResponse, PlaylistIdStr, PlaylistItem, ToastId, UserPlaylistSummary, VideoIdStr } from '../types/types.ts'
 import { playlistService } from '../api/playlist.service.ts'
 import type { PlaylistFormData } from '../validators/playlist.validator.ts'
@@ -34,11 +34,25 @@ export const useUserPlaylists = (userId?: string, params: Omit<GetVideosQueryPar
 };
 
 
-export const usePlaylistById = (playlistId?: PlaylistIdStr, params: GetVideosQueryParams = { page: 1, limit: 10 }, enabled = true) => {
-    return useQuery<AuthResponse<PlaylistDetailsResponse>, AxiosError<ApiErrorResponse>>({
-        queryKey: ['playlist', playlistId, params],
+export const usePlaylistById = (playlistId?: PlaylistIdStr, params: Omit<GetVideosQueryParams, 'page'> = {}, enabled = true) => {
+    const { limit = 10, sortBy, sortType, searchQuery } = params;
+    
+    return useInfiniteQuery<AuthResponse<PlaylistDetailsResponse>, AxiosError<ApiErrorResponse>>({
+        queryKey: ['playlist', playlistId, { limit, sortBy, sortType, searchQuery }],
 
-        queryFn: () => playlistService.getPlaylistById(playlistId!, params),
+        queryFn: ({ pageParam = 1 }) => {
+            return playlistService.getPlaylistById(playlistId!, {
+                ...params,
+                page: pageParam as number,
+                limit,
+            });
+        },
+
+        initialPageParam: 1,
+
+        getNextPageParam: (lastPage) => lastPage.data.videos.hasNextPage && lastPage.data.videos.nextPage ? lastPage.data.videos.nextPage : undefined,
+
+        placeholderData: (previousData) => previousData,
 
         staleTime: 2 * 60 * 1000,
 
