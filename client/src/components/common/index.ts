@@ -9,6 +9,8 @@ import PlaylistCard from '../playlist/PlaylistCard.tsx'
 import PlaylistGrid from '../playlist/PlaylistGrid.tsx'
 import PlaylistFormModal from '../playlist/PlaylistFormModal.tsx'
 import SaveToPlaylistModal from '../playlist/SaveToPlaylistModal.tsx'
+import VideoActionsMenu from './VideoActionsMenu.tsx'
+import FetchNextPageErrorBanner from './FetchNextPageErrorBanner.tsx'
 
 
 export {
@@ -23,4 +25,6 @@ export {
     PlaylistGrid,
     PlaylistFormModal,
     SaveToPlaylistModal,
+    VideoActionsMenu,
+    FetchNextPageErrorBanner,
 }
