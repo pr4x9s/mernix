@@ -1,12 +1,12 @@
 import { useChannelProfile } from '../../hooks/useChannelProfile.ts'
 import { Commet } from 'react-loading-indicators'
-import { Grid, ListVideo, User as UserIcon, Edit, UserPlus, Calendar, BellRing, Play, MoreVertical, Bookmark } from 'lucide-react'
+import { Grid, ListVideo, User as UserIcon, Edit, UserPlus, Calendar, BellRing, Play, Bookmark, Loader2 } from 'lucide-react'
 import { format, formatDistanceToNow } from 'date-fns'
 import { Link, useSearchParams } from 'react-router'
 import type { TabItems, VideoIdStr } from '../../types/types.ts'
-import { Button, ConfirmationModal, PlaylistGrid, SaveToPlaylistModal } from '../../components/common/index.ts'
+import { Button, ConfirmationModal, FetchNextPageErrorBanner, PlaylistGrid, SaveToPlaylistModal, VideoActionsMenu } from '../../components/common/index.ts'
 import { useToggleSubscription } from '../../hooks/useSubscription.ts'
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useGetVideos } from '../../hooks/useGetVideos.ts'
 import { useInView } from 'react-intersection-observer'
 
@@ -18,7 +18,14 @@ const Channel = () => {
 
     const { mutate: toggleSubscription, isPending: isToggling } = useToggleSubscription();
 
-    const { data: videoPages, isLoading: isVideosLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useGetVideos(
+    const {
+        data: videoPages,
+        isLoading: isVideosLoading,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isFetchNextPageError
+    } = useGetVideos(
         { userId: channel?._id, limit: 10 },
         Boolean(channel?._id),
     );
@@ -29,11 +36,8 @@ const Channel = () => {
 
     const [searchParams, setSearchParams] = useSearchParams();
     const [isUnsubscribeModalOpen, setIsUnsubscribeModalOpen] = useState(false);
-    const [openVideoMenuId, setOpenVideoMenuId] = useState<VideoIdStr | null>(null);
     const [savingVideoId, setSavingVideoId] = useState<VideoIdStr | null>(null);
-
-    const activeMenuRef = useRef<HTMLDivElement | null>(null);
-
+    
     type Tabs = 'videos' | 'playlists' | 'about';
 
     const tabItems: TabItems<Tabs> = [
@@ -59,23 +63,10 @@ const Channel = () => {
     const activeTab = validTabs.includes(tabParam) ? tabParam : 'videos';
 
     useEffect(() => {
-        if (inView && hasNextPage && !isFetchingNextPage) {
+        if (inView && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
             fetchNextPage();
         }
-    }, [inView, hasNextPage, isFetchingNextPage, fetchNextPage]);
-
-    useEffect(() => {
-        if (!openVideoMenuId) return;
-
-        const handleOutsideClick = (event: globalThis.MouseEvent) => {
-            if (activeMenuRef.current && !activeMenuRef.current.contains(event.target as Node)) {
-                setOpenVideoMenuId(null);
-            }
-        };
-
-        document.addEventListener('mousedown', handleOutsideClick);
-        return () => document.removeEventListener('mousedown', handleOutsideClick);
-    }, [openVideoMenuId]);
+    }, [inView, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
     const handleToggleSubscription = () => {
         if (!channel?._id) return;
@@ -98,19 +89,6 @@ const Channel = () => {
                 }
             }
         );
-    };
-
-    const handleToggleVideoMenu = (e: MouseEvent<HTMLButtonElement>, videoId: VideoIdStr) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setOpenVideoMenuId((prev) => (prev === videoId ? null : videoId));
-    };
-
-    const handleOpenSaveToPlaylist = (e: MouseEvent<HTMLButtonElement>, videoId: VideoIdStr) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setOpenVideoMenuId(null);
-        setSavingVideoId(videoId);
     };
 
     if (isLoading) {
@@ -348,105 +326,89 @@ const Channel = () => {
                             ) : (
                                 <>
                                     <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5'>
-                                        {videos.map((video) => {
-                                            const isThisMenuOpen = openVideoMenuId === video._id;
-
-                                            return (
+                                        {videos.map((video) => (
+                                            <div
+                                                key={video._id}
+                                                className='group relative flex flex-col gap-2.5 hover:bg-purple-600/10 dark:hover:bg-purple-600/10 duration-300 ease-out transition-colors rounded-3xl p-3'
+                                                title={video.title}
+                                            >
                                                 <Link
-                                                    key={video._id}
                                                     to={`/watch/${video._id}`}
-                                                    className='group flex flex-col gap-2.5 hover:bg-purple-600/10 dark:hover:bg-purple-600/10 duration-300 ease-out transition-colors rounded-3xl p-3 relative'
-                                                    title={video.title}
-                                                >
-                                                    <div className='aspect-video w-full rounded-xl overflow-hidden bg-zinc-200 dark:bg-zinc-800 relative'>
-                                                        {video.thumbnail ? (
-                                                            <img
-                                                                src={video.thumbnail}
-                                                                alt={video.title}
-                                                                className='size-full object-cover group-hover:scale-105 transition-transform duration-300'
-                                                            />
-                                                        ) : (
-                                                            <div className='size-full flex items-center justify-center text-zinc-400'>
-                                                                <Play size={32} />
-                                                            </div>
-                                                        )}
-                                                    </div>
-
-                                                    {/* Metadata + right-aligned 3-dot button */}
-                                                    <div className='flex items-start justify-between gap-2 w-full min-w-0'>
-                                                        <div className='flex flex-col min-w-0 flex-1'>
-                                                            <h3 className='text-sm font-semibold text-zinc-900 dark:text-zinc-100 line-clamp-2'>
-                                                                {video.title}
-                                                            </h3>
-                                                            <div className='flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 mt-1'>
-                                                                <span title={`${video.views} ${video.views === 1 ? 'view' : 'views'}`}>
-                                                                    {video.views}{' '}
-                                                                    {video.views === 1 ? 'view' : 'views'}
-                                                                </span>
-                                                                <span className='size-1 bg-zinc-400 dark:bg-zinc-600 rounded-full' />
-                                                                <span title={format(video.createdAt, "EEE, MMM dd, yyyy, HH:mm:ss O")}>
-                                                                    {formatDistanceToNow(new Date(video.createdAt), {
-                                                                        addSuffix: true,
-                                                                        includeSeconds: true,
-                                                                    })}
-                                                                </span>
-                                                            </div>
-                                                        </div>
-
-                                                        <div
-                                                            ref={isThisMenuOpen ? activeMenuRef : null}
-                                                            className='relative shrink-0'
-                                                            onClick={(e) => {
-                                                                e.preventDefault();
-                                                                e.stopPropagation();
-                                                            }}
-                                                        >
-                                                            <button
-                                                                type='button'
-                                                                onClick={(e) => handleToggleVideoMenu(e, video._id)}
-                                                                className='p-1.5 rounded-full text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/80 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer'
-                                                                title='More actions'
-                                                                aria-label='More actions'
-                                                            >
-                                                                <MoreVertical size={16} />
-                                                            </button>
-
-                                                            {isThisMenuOpen && (
-                                                                <div className='absolute right-0 bottom-full mb-1 w-44 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-lg py-1 z-20'>
-                                                                    <button
-                                                                        type='button'
-                                                                        onClick={(e) => handleOpenSaveToPlaylist(e, video._id)}
-                                                                        className='w-full px-3 py-2 text-left text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 cursor-pointer'
-                                                                    >
-                                                                        <Bookmark size={14} />
-                                                                        <span>Save to playlist</span>
-                                                                    </button>
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                </Link>
-                                            );
-                                        })}
-                                    </div>
-
-                                    {hasNextPage && (
-                                        <div
-                                            ref={loadMoreRef}
-                                            className='flex justify-center py-8'
-                                        >
-                                            {isFetchingNextPage && (
-                                                <Commet
-                                                    color={[
-                                                        '#6004a7',
-                                                        '#7d05d9',
-                                                        '#9717fa',
-                                                        '#ad49fb',
-                                                    ]}
-                                                    size='small'
+                                                    className='absolute inset-0 z-10 rounded-3xl cursor-pointer'
+                                                    aria-label={video.title}
                                                 />
-                                            )}
-                                        </div>
+    
+                                                <div className='aspect-video w-full rounded-xl overflow-hidden bg-zinc-200 dark:bg-zinc-800 relative'>
+                                                    {video.thumbnail ? (
+                                                        <img
+                                                            src={video.thumbnail}
+                                                            alt={video.title}
+                                                            className='size-full object-cover group-hover:scale-105 transition-transform duration-300'
+                                                        />
+                                                    ) : (
+                                                        <div className='size-full flex items-center justify-center text-zinc-400'>
+                                                            <Play size={32} />
+                                                        </div>
+                                                    )}
+                                                </div>
+    
+                                                {/* Metadata + right-aligned 3-dot menu */}
+                                                <div className='relative z-20 flex items-start justify-between gap-2 w-full min-w-0'>
+                                                    <div className='flex flex-col min-w-0 flex-1'>
+                                                        <h3 className='text-sm font-semibold text-zinc-900 dark:text-zinc-100 line-clamp-2'>
+                                                            {video.title}
+                                                        </h3>
+                                                        <div className='flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 mt-1'>
+                                                            <span title={`${video.views} ${video.views === 1 ? 'view' : 'views'}`}>
+                                                                {video.views}{' '}
+                                                                {video.views === 1 ? 'view' : 'views'}
+                                                            </span>
+                                                            <span className='size-1 bg-zinc-400 dark:bg-zinc-600 rounded-full' />
+                                                            <span title={format(video.createdAt, "EEE, MMM dd, yyyy, HH:mm:ss O")}>
+                                                                {formatDistanceToNow(new Date(video.createdAt), {
+                                                                    addSuffix: true,
+                                                                    includeSeconds: true,
+                                                                })}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+    
+                                                    <VideoActionsMenu
+                                                        placement='bottom'
+                                                        className='z-30'
+                                                        items={[
+                                                            {
+                                                                label: 'Save to playlist',
+                                                                icon: <Bookmark size={14} />,
+                                                                onClick: () => setSavingVideoId(video._id),
+                                                            },
+                                                        ]}
+                                                    />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+    
+                                    {isFetchNextPageError ? (
+                                        <FetchNextPageErrorBanner
+                                            message='Failed to load more videos.'
+                                            onRetry={() => (fetchNextPage as () => void)()}
+                                            isRetrying={isFetchingNextPage}
+                                        />
+                                    ) : (
+                                        hasNextPage && (
+                                            <div
+                                                ref={loadMoreRef}
+                                                className='flex justify-center py-8'
+                                            >
+                                                {isFetchingNextPage && (
+                                                    <div className='flex items-center gap-2.5 text-purple-600 dark:text-purple-400 font-medium bg-purple-50 dark:bg-purple-950/30 px-4 py-2 rounded-full border border-purple-100 dark:border-purple-900/40 text-sm'>
+                                                        <Loader2 className='size-4 animate-spin' />
+                                                        <span>Loading more videos...</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )
                                     )}
                                 </>
                             )}
