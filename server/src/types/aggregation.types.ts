@@ -31,6 +31,7 @@ export interface UserPlaylistSummary {
     videoCount: number;
     thumbnailVideo: string;
     updatedAt: Date;
+    containsVideo?: boolean;
 }
 
 export interface ChannelSubscriberDataResponseObj extends BaseResponse {

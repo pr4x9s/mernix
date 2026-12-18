@@ -1,11 +1,13 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useInView } from 'react-intersection-observer'
 import { Link, useNavigate } from 'react-router'
 import { useGetVideos } from '../hooks/useGetVideos.ts'
 import { useAuthStore } from '../store/authStore.ts'
-import type { VideoFeedItem } from '../types/types.ts'
+import type { VideoFeedItem, VideoIdStr } from '../types/types.ts'
 import { formatDuration } from '../utils/formatDuration.ts'
 import { format, formatDistanceToNow } from 'date-fns'
+import { Bookmark } from 'lucide-react'
+import { FetchNextPageErrorBanner, SaveToPlaylistModal, VideoActionsMenu } from '../components/common/index.ts'
 
 
 
@@ -14,18 +16,36 @@ const Home = () => {
     const navigate = useNavigate();
 
     const { isAuthenticated, setLoginModalOpen } = useAuthStore();
+    
+    const [playlistTargetVideoId, setPlaylistTargetVideoId] = useState<VideoIdStr | null>(null);
+    
+    const {
+        data,
+        isLoading,
+        isError,
+        error,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isFetchNextPageError
+    } = useGetVideos({ limit: 10 });
 
-    const { data, isLoading, isError, error, fetchNextPage, hasNextPage, isFetchingNextPage } = useGetVideos({ limit: 10 });
-
-    const { ref: sentinelRef, inView } = useInView({
-        threshold: 0.1,
-    });
+    const { ref: sentinelRef, inView } = useInView({ threshold: 0.1 });
 
     useEffect(() => {
-        if (inView && hasNextPage && !isFetchingNextPage) {
+        if (inView && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
             fetchNextPage();
         }
-    }, [inView, hasNextPage, isFetchingNextPage, fetchNextPage]);
+    }, [inView, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
+
+    const handleOpenSaveToPlaylist = (videoId: VideoIdStr) => {
+        if (!isAuthenticated) {
+            setLoginModalOpen(true);
+            return;
+        }
+
+        setPlaylistTargetVideoId(videoId);
+    };
 
     const videos: VideoFeedItem[] = data?.pages.flatMap((page) => page.docs) || [];
 
@@ -58,96 +78,136 @@ const Home = () => {
     }
 
     return (
-        <div className='p-6'>
-            <h1 className='text-2xl font-bold mb-6'>Recommended for you</h1>
-            
-            {/* Video Grid */}
-            <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
+        <>
+            <section className='p-6'>
+                <h1 className='text-2xl font-bold mb-6'>Recommended for you</h1>
                 
-                {/* Initial Loading Skeletons */}
-                {isLoading && renderSkeletons(8)}
+                {/* Video Grid */}
+                <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
+                    
+                    {/* Initial Loading Skeletons */}
+                    {isLoading && renderSkeletons(8)}
+    
+                    {/* Real video cards */}
+                    {!isLoading && videos.map((video) => (
+                        <div 
+                            key={video._id} 
+                            className='flex flex-col gap-3 cursor-pointer group hover:bg-purple-600/10 dark:hover:bg-purple-600/10 duration-300 ease-out transition-colors rounded-3xl p-3'
+                            title={video.title}
+                            onClick={() => {
+                                if (!isAuthenticated) {
+                                    setLoginModalOpen(true);
+                                    return;
+                                }
+                                navigate(`/watch/${video._id}`);
+                            }}
+                        >
+                            {/* Thumbnail Container */}
+                            <div className='aspect-video relative overflow-hidden bg-zinc-100 dark:bg-zinc-900 rounded-2xl'>
+                                <img 
+                                    src={video.thumbnail} 
+                                    alt={video.title}
+                                    className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out'
+                                    loading='lazy'
+                                />
+                                {/* Duration badge */}
+                                <span className='absolute bottom-2 right-2 bg-black/80 text-white text-xs px-2 py-0.5 rounded font-medium'>
+                                    {formatDuration(video.duration)}
+                                </span>
+                            </div>
+        
+                            {/* Metadata Row */}
+                            <div className='flex gap-3'>
+                                <img 
+                                    src={video.owner.avatar} 
+                                    alt={video.owner.username}
+                                    className='size-10 rounded-full object-cover bg-zinc-200 shrink-0'
+                                />
 
-                {/* Real video cards */}
-                {!isLoading && videos.map((video) => (
-                    <div 
-                        key={video._id} 
-                        className='flex flex-col gap-3 cursor-pointer group hover:bg-purple-600/10 dark:hover:bg-purple-600/10 duration-300 ease-out transition-colors rounded-3xl p-3'
-                        title={video.title}
-                        onClick={() => {
-                            if (!isAuthenticated) {
-                                setLoginModalOpen(true);
-                                return;
-                            }
-                            navigate(`/watch/${video._id}`);
-                        }}
-                    >
-                        {/* Thumbnail Container */}
-                        <div className='aspect-video relative overflow-hidden bg-zinc-100 dark:bg-zinc-900 rounded-2xl'>
-                            <img 
-                                src={video.thumbnail} 
-                                alt={video.title}
-                                className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out'
-                                loading='lazy'
-                            />
-                            {/* Duration badge */}
-                            <span className='absolute bottom-2 right-2 bg-black/80 text-white text-xs px-2 py-0.5 rounded font-medium'>
-                                {formatDuration(video.duration)}
-                            </span>
-                        </div>
+                                {/* Metadata + right-aligned 3-dot button */}
+                                <div className='flex items-start justify-between gap-2 w-full min-w-0'>
+                                    <div className='flex flex-col min-w-0 flex-1'>
+                                        <h3 className='text-sm font-semibold line-clamp-2 text-zinc-900 dark:text-zinc-100 leading-tight mb-1'>
+                                            {video.title}
+                                        </h3>
+                                        <Link 
+                                            to={`/c/${video.owner.username}`}
+                                            className='text-xs text-zinc-500 dark:text-zinc-400 truncate hover:text-black hover:dark:text-white'
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                e.preventDefault();
+                                                if (!isAuthenticated) {
+                                                    setLoginModalOpen(true);
+                                                    return;
+                                                }
+                                            }}
+                                        >
+                                            {video.owner.firstName}{' '}{video.owner.lastName}
+                                        </Link>
 
-                        {/* Metadata Row */}
-                        <div className='flex gap-3'>
-                            <img 
-                                src={video.owner.avatar} 
-                                alt={video.owner.username}
-                                className='w-10 h-10 rounded-full object-cover bg-zinc-200 shrink-0'
-                            />
-                            
-                            <div className='flex flex-col w-full min-w-0'>
-                                <h3 className='text-sm font-semibold line-clamp-2 text-zinc-900 dark:text-zinc-100 leading-tight mb-1'>
-                                    {video.title}
-                                </h3>
-                                <Link 
-                                    to={`/c/${video.owner.username}`}
-                                    className='text-xs text-zinc-500 dark:text-zinc-400 truncate hover:text-black hover:dark:text-white'
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        e.preventDefault();
-                                        if (!isAuthenticated) {
-                                            setLoginModalOpen(true);
-                                            return;
-                                        }
-                                        navigate(`/c/${video.owner.username}`);
-                                    }}
-                                >
-                                    {video.owner.firstName}{' '}{video.owner.lastName}
-                                </Link>
-                                <p
-                                    className='text-xs text-zinc-500 dark:text-zinc-400 mt-0.5'
-                                    title={format(video.createdAt, "EEE, MMM dd, yyyy, HH:mm:ss O")}
-                                >
-                                    {video.views} views &bull; {formatDistanceToNow(new Date(video.createdAt), { addSuffix: true, includeSeconds: true })}
-                                </p>
+                                        <div className='flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 mt-1'>
+                                            <span title={`${video.views} ${video.views === 1 ? 'view' : 'views'}`}>
+                                                {video.views}{' '}
+                                                {video.views === 1 ? 'view' : 'views'}
+                                            </span>
+                                            &bull;
+                                            <span title={format(video.createdAt, 'EEE, MMM dd, yyyy, HH:mm:ss O')}>
+                                                {formatDistanceToNow(new Date(video.createdAt), {
+                                                    addSuffix: true,
+                                                    includeSeconds: true,
+                                                })}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <VideoActionsMenu
+                                        placement='top'
+                                        items={[
+                                            {
+                                                label: 'Save to playlist',
+                                                icon: <Bookmark size={14} />,
+                                                onClick: () => handleOpenSaveToPlaylist(video._id),
+                                            }
+                                        ]}
+                                    />
+                                </div>
                             </div>
                         </div>
-                    </div>
-                ))}
-
-                {/* Append incremental loading items cleanly during scroll paginations */}
-                {isFetchingNextPage && renderSkeletons(4)}
-            </div>
-
-            {/* Zero State Check (Hidden if loading or if items exist) */}
-            {!isLoading && videos.length === 0 && (
-                <div className='flex flex-col items-center justify-center min-h-[30vh] text-center mt-6'>
-                    <h2 className='text-xl font-semibold text-zinc-400 mb-2'>No videos found</h2>
-                    <p className='text-zinc-500 text-sm'>Be the first to publish content to the platform!</p>
+                    ))}
+    
+                    {/* Append incremental loading items cleanly during scroll paginations */}
+                    {isFetchingNextPage && !isFetchNextPageError && renderSkeletons(4)}
                 </div>
-            )}
 
-            {/* Invisible tracking sentinel element used by the intersection observer loop */}
-            <div ref={sentinelRef} className='h-10 w-full mt-4' />
-        </div>
+                {/* Next page error retry banner */}
+                {isFetchNextPageError && (
+                    <FetchNextPageErrorBanner
+                        message='Failed to load more videos.'
+                        onRetry={() => (fetchNextPage as () => void)()}
+                        isRetrying={isFetchingNextPage}
+                    />
+                )}
+    
+                {/* Zero State Check (Hidden if loading or if items exist) */}
+                {!isLoading && videos.length === 0 && (
+                    <div className='flex flex-col items-center justify-center min-h-[30vh] text-center mt-6'>
+                        <h2 className='text-xl font-semibold text-zinc-400 mb-2'>No videos found</h2>
+                        <p className='text-zinc-500 text-sm'>Be the first to publish content to the platform!</p>
+                    </div>
+                )}
+    
+                {/* Invisible tracking sentinel element used by the intersection observer loop */}
+                {isFetchNextPageError && (
+                    <div ref={sentinelRef} className='h-10 w-full mt-4' />
+                )}
+            </section>
+    
+            <SaveToPlaylistModal 
+                isOpen={Boolean(playlistTargetVideoId)}
+                onClose={() => setPlaylistTargetVideoId(null)}
+                videoId={playlistTargetVideoId}
+            />
+        </>
     )
 }
 

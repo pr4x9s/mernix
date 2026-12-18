@@ -6,7 +6,7 @@ import mongoose, { type PipelineStage } from 'mongoose'
 import { Video } from '../models/video.model.ts'
 import type { VideoDetailDataResponseObj, UserPlaylistSummary } from '../types/aggregation.types.ts'
 import { User } from '../models/user.model.ts'
-import type { PlaylistBody, PlaylistParams } from '../validators/playlist.validator.ts'
+import type { GetUserPlaylistsQueryType, PlaylistBody, PlaylistParams } from '../validators/playlist.validator.ts'
 import type { TweetUserParams } from '../validators/tweet.validator.ts'
 import type { GetAllVideosQueryType } from '../validators/video.validator.ts'
 
@@ -52,7 +52,7 @@ const addVideoToPlaylist = async (req: Request<PlaylistParams>, res: Response) =
         throw new ApiError(404, 'Video does not exist');
     }
 
-    if (!video.isPublished && video.owner.equals(req.user?._id)) {
+    if (!video.isPublished && !video.owner.equals(req.user?._id)) {
         throw new ApiError(403, 'Unauthorized! This video is private and cannot be added to your playlist');
     }
 
@@ -256,7 +256,14 @@ const getPlaylistById = async (req: Request<PlaylistParams, {}, {}, GetAllVideos
                 pipeline: [
                     {
                         $match: {
-                            isPublished:true
+                            $or: [
+                                {
+                                    isPublished: true
+                                },
+                                {
+                                    owner: new mongoose.Types.ObjectId(req.user?._id)
+                                }
+                            ]
                         }
                     },
                     {
@@ -318,9 +325,9 @@ const getPlaylistById = async (req: Request<PlaylistParams, {}, {}, GetAllVideos
 
 
 
-const getUserPlaylists = async (req: Request<TweetUserParams, {}, {}, GetAllVideosQueryType>, res: Response) => {
+const getUserPlaylists = async (req: Request<TweetUserParams, {}, {}, GetUserPlaylistsQueryType>, res: Response) => {
     const { userId } = req.params;
-    const { page = '1', limit = '10' } = req.query;
+    const { page = '1', limit = '10', videoId } = req.query;
 
     const userObjectId = new mongoose.Types.ObjectId(userId);
 
@@ -329,6 +336,8 @@ const getUserPlaylists = async (req: Request<TweetUserParams, {}, {}, GetAllVide
     if (!userExists) {
         throw new ApiError(404, 'User does not exist');
     }
+
+    const videoObjectId = videoId ? new mongoose.Types.ObjectId(videoId) : null;
 
     const pipeline: PipelineStage[] = [
         {
@@ -363,7 +372,10 @@ const getUserPlaylists = async (req: Request<TweetUserParams, {}, {}, GetAllVide
                 },
                 firstVideo: {
                     $arrayElemAt: ['$firstVideo', 0]
-                }
+                },
+                containsVideo: videoObjectId ? {
+                    $in: [videoObjectId, { $ifNull: ['$videos', []] }]
+                } : false
             }
         },
         {
@@ -373,7 +385,8 @@ const getUserPlaylists = async (req: Request<TweetUserParams, {}, {}, GetAllVide
                 description: 1,
                 videoCount: 1,
                 thumbnailVideo: '$firstVideo.thumbnail',
-                updatedAt: 1
+                updatedAt: 1,
+                containsVideo: 1
             }
         }
     ];

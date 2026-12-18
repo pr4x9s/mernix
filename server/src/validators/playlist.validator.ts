@@ -1,5 +1,5 @@
 import z from 'zod'
-import { objectIdSchema } from './video.validator';
+import { objectIdSchema } from './video.validator.ts'
 
 
 
@@ -26,3 +26,23 @@ export const playlistParamsSchema = z.object({
 });
 
 export type PlaylistParams = z.infer<typeof playlistParamsSchema>;
+
+
+
+export const getUserPlaylistsQuerySchema = z.object({
+    page: z
+        .string()
+        .default('1')
+        .refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+            error: 'Page must be a positive integer'
+        }),
+    limit: z
+        .string()
+        .default('10')
+        .refine((val) => !isNaN(Number(val)) && Number(val) > 0 && Number(val) <= 100, {
+            error: 'Limit must be between 1 and 100'
+        }),
+    videoId: objectIdSchema.optional()
+}).partial();
+
+export type GetUserPlaylistsQueryType = z.infer<typeof getUserPlaylistsQuerySchema>;

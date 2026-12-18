@@ -1,10 +1,10 @@
 import { useChannelProfile } from '../../hooks/useChannelProfile.ts'
 import { Commet } from 'react-loading-indicators'
-import { Grid, ListVideo, User as UserIcon, Edit, UserPlus, Calendar, BellRing, Play } from 'lucide-react'
+import { Grid, ListVideo, User as UserIcon, Edit, UserPlus, Calendar, BellRing, Play, Bookmark, Loader2 } from 'lucide-react'
 import { format, formatDistanceToNow } from 'date-fns'
 import { Link, useSearchParams } from 'react-router'
-import type { TabItems } from '../../types/types.ts'
-import { Button, ConfirmationModal } from '../../components/common/index.ts'
+import type { TabItems, VideoIdStr } from '../../types/types.ts'
+import { Button, ConfirmationModal, FetchNextPageErrorBanner, PlaylistGrid, SaveToPlaylistModal, VideoActionsMenu } from '../../components/common/index.ts'
 import { useToggleSubscription } from '../../hooks/useSubscription.ts'
 import { useEffect, useState } from 'react'
 import { useGetVideos } from '../../hooks/useGetVideos.ts'
@@ -13,12 +13,19 @@ import { useInView } from 'react-intersection-observer'
 
 
 const Channel = () => {
+    
+    const { channel, isLoading, isError, isOwner, username, error } = useChannelProfile();
 
-	const { channel, isLoading, isError, isOwner, username, error } = useChannelProfile();
-	
     const { mutate: toggleSubscription, isPending: isToggling } = useToggleSubscription();
 
-    const { data: videoPages, isLoading: isVideosLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useGetVideos(
+    const {
+        data: videoPages,
+        isLoading: isVideosLoading,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isFetchNextPageError
+    } = useGetVideos(
         { userId: channel?._id, limit: 10 },
         Boolean(channel?._id),
     );
@@ -29,12 +36,37 @@ const Channel = () => {
 
     const [searchParams, setSearchParams] = useSearchParams();
     const [isUnsubscribeModalOpen, setIsUnsubscribeModalOpen] = useState(false);
+    const [savingVideoId, setSavingVideoId] = useState<VideoIdStr | null>(null);
+    
+    type Tabs = 'videos' | 'playlists' | 'about';
+
+    const tabItems: TabItems<Tabs> = [
+        {
+            id: 'videos',
+            name: 'Videos',
+            icon: Grid,
+        },
+        {
+            id: 'playlists',
+            name: 'Playlists',
+            icon: ListVideo,
+        },
+        {
+            id: 'about',
+            name: 'About',
+            icon: UserIcon,
+        },
+    ];
+
+    const validTabs: Tabs[] = ['videos', 'playlists', 'about'];
+    const tabParam = searchParams.get('tab') as Tabs;
+    const activeTab = validTabs.includes(tabParam) ? tabParam : 'videos';
 
     useEffect(() => {
-        if (inView && hasNextPage && !isFetchingNextPage) {
+        if (inView && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
             fetchNextPage();
         }
-    }, [inView, hasNextPage, isFetchingNextPage, fetchNextPage]);
+    }, [inView, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
     const handleToggleSubscription = () => {
         if (!channel?._id) return;
@@ -91,30 +123,6 @@ const Channel = () => {
 
     const videos = videoPages?.pages.flatMap((page) => page.docs) ?? [];
     const totalVideos = videoPages?.pages[0]?.totalDocs ?? 0;
-
-    type Tabs = 'videos' | 'playlists' | 'about';
-
-    const tabItems: TabItems<Tabs> = [
-        {
-            id: 'videos',
-            name: 'Videos',
-            icon: Grid,
-        },
-        {
-            id: 'playlists',
-            name: 'Playlists',
-            icon: ListVideo,
-        },
-        {
-            id: 'about',
-            name: 'About',
-            icon: UserIcon,
-        },
-    ];
-
-    const validTabs: Tabs[] = ['videos', 'playlists', 'about'];
-    const tabParam = searchParams.get('tab') as Tabs;
-    const activeTab = validTabs.includes(tabParam) ? tabParam : 'videos';
 
     const handleTabChange = (tabName: Tabs) => {
         setSearchParams({ tab: tabName });
@@ -259,7 +267,7 @@ const Channel = () => {
                             </Button>
                         )}
                     </div>
-				</div>
+                </div>
 
                 {/* sub-navigation filter tabs layout */}
                 <div className='max-w-7xl mx-auto px-4 md:px-8 border-b border-zinc-200 dark:border-zinc-800/30 bg-zinc-50/50 dark:bg-zinc-950/20 backdrop-blur-sm sticky top-0 z-10'>
@@ -295,7 +303,7 @@ const Channel = () => {
                     {activeTab === 'videos' && (
                         <>
                             {isVideosLoading ? (
-                                <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 animate-pulse'>
+                                <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 animate-pulse'>
                                     {[...Array(6)].map((_, idx) => (
                                         <div key={idx} className='space-y-3'>
                                             <div className='aspect-video rounded-xl bg-zinc-200 dark:bg-zinc-800' />
@@ -317,14 +325,19 @@ const Channel = () => {
                                 </div>
                             ) : (
                                 <>
-                                    <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'>
+                                    <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5'>
                                         {videos.map((video) => (
-                                            <Link
+                                            <div
                                                 key={video._id}
-                                                to={`/watch/${video._id}`}
-                                                className='group flex flex-col gap-2.5'
+                                                className='group relative flex flex-col gap-2.5 hover:bg-purple-600/10 dark:hover:bg-purple-600/10 duration-300 ease-out transition-colors rounded-3xl p-3'
                                                 title={video.title}
                                             >
+                                                <Link
+                                                    to={`/watch/${video._id}`}
+                                                    className='absolute inset-0 z-10 rounded-3xl cursor-pointer'
+                                                    aria-label={video.title}
+                                                />
+    
                                                 <div className='aspect-video w-full rounded-xl overflow-hidden bg-zinc-200 dark:bg-zinc-800 relative'>
                                                     {video.thumbnail ? (
                                                         <img
@@ -338,47 +351,64 @@ const Channel = () => {
                                                         </div>
                                                     )}
                                                 </div>
-
-                                                <div className='flex flex-col'>
-                                                    <h3 className='text-sm font-semibold text-zinc-900 dark:text-zinc-100 line-clamp-2 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors'>
-                                                        {video.title}
-                                                    </h3>
-                                                    <div className='flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 mt-1'>
-                                                        <span title={`${video.views} ${video.views === 1 ? 'view' : 'views'}`}>
-                                                            {video.views}{' '}
-                                                            {video.views === 1 ? 'view' : 'views'}
-                                                        </span>
-                                                        <span className='size-1 bg-zinc-400 dark:bg-zinc-600 rounded-full' />
-                                                        <span title={format(video.createdAt, "EEE, MMM dd, yyyy, HH:mm:ss O")}>
-                                                            {formatDistanceToNow(new Date(video.createdAt), {
+    
+                                                {/* Metadata + right-aligned 3-dot menu */}
+                                                <div className='relative z-20 flex items-start justify-between gap-2 w-full min-w-0'>
+                                                    <div className='flex flex-col min-w-0 flex-1'>
+                                                        <h3 className='text-sm font-semibold text-zinc-900 dark:text-zinc-100 line-clamp-2'>
+                                                            {video.title}
+                                                        </h3>
+                                                        <div className='flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 mt-1'>
+                                                            <span title={`${video.views} ${video.views === 1 ? 'view' : 'views'}`}>
+                                                                {video.views}{' '}
+                                                                {video.views === 1 ? 'view' : 'views'}
+                                                            </span>
+                                                            &bull;
+                                                            <span title={format(video.createdAt, 'EEE, MMM dd, yyyy, HH:mm:ss O')}>
+                                                                {formatDistanceToNow(new Date(video.createdAt), {
                                                                     addSuffix: true,
-                                                                    includeSeconds: true
-                                                                },
-                                                            )}
-                                                        </span>
+                                                                    includeSeconds: true,
+                                                                })}
+                                                            </span>
+                                                        </div>
                                                     </div>
+    
+                                                    <VideoActionsMenu
+                                                        placement='bottom'
+                                                        className='z-30'
+                                                        items={[
+                                                            {
+                                                                label: 'Save to playlist',
+                                                                icon: <Bookmark size={14} />,
+                                                                onClick: () => setSavingVideoId(video._id),
+                                                            },
+                                                        ]}
+                                                    />
                                                 </div>
-                                            </Link>
+                                            </div>
                                         ))}
                                     </div>
-
-                                    {hasNextPage && (
-                                        <div
-                                            ref={loadMoreRef}
-                                            className='flex justify-center py-8'
-                                        >
-                                            {isFetchingNextPage && (
-                                                <Commet
-                                                    color={[
-                                                        '#6004a7',
-                                                        '#7d05d9',
-                                                        '#9717fa',
-                                                        '#ad49fb',
-                                                    ]}
-                                                    size='small'
-                                                />
-                                            )}
-                                        </div>
+    
+                                    {isFetchNextPageError ? (
+                                        <FetchNextPageErrorBanner
+                                            message='Failed to load more videos.'
+                                            onRetry={() => (fetchNextPage as () => void)()}
+                                            isRetrying={isFetchingNextPage}
+                                        />
+                                    ) : (
+                                        hasNextPage && (
+                                            <div
+                                                ref={loadMoreRef}
+                                                className='flex justify-center py-8'
+                                            >
+                                                {isFetchingNextPage && (
+                                                    <div className='flex items-center gap-2.5 text-purple-600 dark:text-purple-400 font-medium bg-purple-50 dark:bg-purple-950/30 px-4 py-2 rounded-full border border-purple-100 dark:border-purple-900/40 text-sm'>
+                                                        <Loader2 className='size-4 animate-spin' />
+                                                        <span>Loading more videos...</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )
                                     )}
                                 </>
                             )}
@@ -386,16 +416,11 @@ const Channel = () => {
                     )}
 
                     {activeTab === 'playlists' && (
-                        <div className='flex flex-col items-center justify-center py-16 text-zinc-400/80 dark:text-zinc-600'>
-                            <ListVideo
-                                size={48}
-                                strokeWidth={1.5}
-                                className='mb-3'
-                            />
-                            <p className='text-sm font-medium text-zinc-500 dark:text-zinc-400'>
-                                No playlists created yet.
-                            </p>
-                        </div>
+                        <PlaylistGrid
+                            userId={channel._id}
+                            isOwner={isOwner}
+                            enabled={activeTab === 'playlists' && Boolean(channel._id)}
+                        />
                     )}
 
                     {activeTab === 'about' && (
@@ -425,8 +450,7 @@ const Channel = () => {
                                             (
                                                 {formatDistanceToNow(new Date(channel.createdAt), {
                                                     addSuffix: true
-                                                }
-                                                )}
+                                                })}
                                             )
                                         </span>
                                     </div>
@@ -454,6 +478,12 @@ const Channel = () => {
                     )}
                 </div>
             </section>
+
+            <SaveToPlaylistModal
+                isOpen={Boolean(savingVideoId)}
+                onClose={() => setSavingVideoId(null)}
+                videoId={savingVideoId}
+            />
 
             <ConfirmationModal
                 isOpen={isUnsubscribeModalOpen}

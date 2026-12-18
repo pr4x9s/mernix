@@ -119,6 +119,7 @@ export const useTogglePublish = () => {
             queryClient.invalidateQueries({ queryKey: ['videos'] });
             queryClient.invalidateQueries({ queryKey: ['dashboard', 'videos'] });
             queryClient.invalidateQueries({ queryKey: ['video', videoId] });
+            queryClient.invalidateQueries({ queryKey: ['playlist'] });
 
             toast.success(response.message || 'Visibility toggled successfully!', {
                 id: context?.toastId
