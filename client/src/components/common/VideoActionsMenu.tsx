@@ -90,7 +90,7 @@ const VideoActionsMenu = ({
             </button>
 
             {isOpen && (
-                <div className={`absolute right-0 ${positionClass} ${menuClassName} rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-lg py-1 z-40`}>
+                <div className={`absolute right-0 ${positionClass} min-w-44 w-max rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-lg py-1 z-40 ${menuClassName}`}>
                     {items.map((item) => {
                         const variantClass = item.variant === 'danger' ? 'hover:bg-red-500/10 text-red-500 hover:text-red-600' : 'text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800';
 
@@ -101,7 +101,7 @@ const VideoActionsMenu = ({
                                 disabled={item.disabled}
                                 onClick={(e) => handleItemClick(e, item)}
                                 title={item.title ?? item.label}
-                                className={`w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${variantClass}`}
+                                className={`w-full px-3 py-2 text-left text-xs font-medium flex items-center gap-2 whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${variantClass}`}
                             >
                                 {item.icon}
                                 <span>{item.label}</span>
