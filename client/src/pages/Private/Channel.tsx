@@ -363,8 +363,8 @@ const Channel = () => {
                                                                 {video.views}{' '}
                                                                 {video.views === 1 ? 'view' : 'views'}
                                                             </span>
-                                                            <span className='size-1 bg-zinc-400 dark:bg-zinc-600 rounded-full' />
-                                                            <span title={format(video.createdAt, "EEE, MMM dd, yyyy, HH:mm:ss O")}>
+                                                            &bull;
+                                                            <span title={format(video.createdAt, 'EEE, MMM dd, yyyy, HH:mm:ss O')}>
                                                                 {formatDistanceToNow(new Date(video.createdAt), {
                                                                     addSuffix: true,
                                                                     includeSeconds: true,
