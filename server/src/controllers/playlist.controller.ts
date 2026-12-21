@@ -6,7 +6,7 @@ import mongoose, { type PipelineStage } from 'mongoose'
 import { Video } from '../models/video.model.ts'
 import type { VideoDetailDataResponseObj, UserPlaylistSummary } from '../types/aggregation.types.ts'
 import { User } from '../models/user.model.ts'
-import type { PlaylistBody, PlaylistParams } from '../validators/playlist.validator.ts'
+import type { GetUserPlaylistsQueryType, PlaylistBody, PlaylistParams } from '../validators/playlist.validator.ts'
 import type { TweetUserParams } from '../validators/tweet.validator.ts'
 import type { GetAllVideosQueryType } from '../validators/video.validator.ts'
 
@@ -52,7 +52,7 @@ const addVideoToPlaylist = async (req: Request<PlaylistParams>, res: Response) =
         throw new ApiError(404, 'Video does not exist');
     }
 
-    if (!video.isPublished && video.owner.equals(req.user?._id)) {
+    if (!video.isPublished && !video.owner.equals(req.user?._id)) {
         throw new ApiError(403, 'Unauthorized! This video is private and cannot be added to your playlist');
     }
 
@@ -256,7 +256,14 @@ const getPlaylistById = async (req: Request<PlaylistParams, {}, {}, GetAllVideos
                 pipeline: [
                     {
                         $match: {
-                            isPublished:true
+                            $or: [
+                                {
+                                    isPublished: true
+                                },
+                                {
+                                    owner: new mongoose.Types.ObjectId(req.user?._id)
+                                }
+                            ]
                         }
                     },
                     {
@@ -293,13 +300,32 @@ const getPlaylistById = async (req: Request<PlaylistParams, {}, {}, GetAllVideos
         }
     ];
 
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.max(1, parseInt(limit, 10) || 10);
+
     const playlistAggregate = Playlist.aggregate(pipeline);
 
     const paginatedVideos = await Playlist.aggregatePaginate<VideoDetailDataResponseObj>(playlistAggregate, {
-        page: parseInt(page, 10),
-        limit: parseInt(limit, 10)
+        page: pageNum,
+        limit: limitNum
     });
-    // console.log('Paginated videos: ', paginatedVideos);
+
+    const [{ totalDocs = paginatedVideos.docs.length } = {}] = await Playlist.aggregate<{ totalDocs: number }>([
+        ...pipeline,
+        { $count: 'totalDocs' }
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(totalDocs / limitNum));
+
+    const videos = {
+        ...paginatedVideos,
+        totalDocs,
+        totalPages,
+        hasPrevPage: pageNum > 1,
+        hasNextPage: pageNum < totalPages,
+        prevPage: pageNum > 1 ? pageNum - 1 : null,
+        nextPage: pageNum < totalPages ? pageNum + 1 : null,
+    };
 
     return res
     .status(200)
@@ -308,7 +334,7 @@ const getPlaylistById = async (req: Request<PlaylistParams, {}, {}, GetAllVideos
             200,
             {
                 playlist,
-                videos: paginatedVideos
+                videos
             },
             'Playlist fetched successfully'
         )
@@ -318,9 +344,9 @@ const getPlaylistById = async (req: Request<PlaylistParams, {}, {}, GetAllVideos
 
 
 
-const getUserPlaylists = async (req: Request<TweetUserParams, {}, {}, GetAllVideosQueryType>, res: Response) => {
+const getUserPlaylists = async (req: Request<TweetUserParams, {}, {}, GetUserPlaylistsQueryType>, res: Response) => {
     const { userId } = req.params;
-    const { page = '1', limit = '10' } = req.query;
+    const { page = '1', limit = '10', videoId } = req.query;
 
     const userObjectId = new mongoose.Types.ObjectId(userId);
 
@@ -329,6 +355,8 @@ const getUserPlaylists = async (req: Request<TweetUserParams, {}, {}, GetAllVide
     if (!userExists) {
         throw new ApiError(404, 'User does not exist');
     }
+
+    const videoObjectId = videoId ? new mongoose.Types.ObjectId(videoId) : null;
 
     const pipeline: PipelineStage[] = [
         {
@@ -363,7 +391,10 @@ const getUserPlaylists = async (req: Request<TweetUserParams, {}, {}, GetAllVide
                 },
                 firstVideo: {
                     $arrayElemAt: ['$firstVideo', 0]
-                }
+                },
+                containsVideo: videoObjectId ? {
+                    $in: [videoObjectId, { $ifNull: ['$videos', []] }]
+                } : false
             }
         },
         {
@@ -373,7 +404,8 @@ const getUserPlaylists = async (req: Request<TweetUserParams, {}, {}, GetAllVide
                 description: 1,
                 videoCount: 1,
                 thumbnailVideo: '$firstVideo.thumbnail',
-                updatedAt: 1
+                updatedAt: 1,
+                containsVideo: 1
             }
         }
     ];

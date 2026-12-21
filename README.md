@@ -4,6 +4,8 @@ A modern full-stack video sharing platform inspired by YouTube, built using Type
 
 Mernix is being developed as a large-scale learning project focused on real-world full-stack application architecture, backend engineering, authentication systems, scalable API design, database modeling, and modern frontend development practices.
 
+<a href="https://www.buymeacoffee.com/prantik" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-violet.png" alt="Buy Me a Coffee" style="height: 50px !important;width: 217px !important;" ></a>
+
 ---
 
 ## 🚀 Current Status
@@ -458,6 +460,23 @@ server/dev/feature-y    → Server feature branches
 - Submit pull requests targeting `development`.
 - Follow the existing folder structure, coding style, and naming conventions.
 - Keep pull requests focused on a single feature or fix.
+
+---
+
+### Contributor License Agreement (CLA)
+
+By submitting a pull request or contribution to `mernix`, you confirm that:
+1. The code is your own original work and you have the right to submit it.
+2. You grant **Prantik Ghosh** a perpetual, worldwide, non-exclusive, royalty-free, irrevocable license to use, modify, distribute, sublicense, and commercially monetize your contribution in this project or derivative works.
+
+---
+
+# 📄 License
+
+This project uses the **PolyForm Noncommercial License 1.0.0** — see [LICENSE](./LICENSE) for full terms.
+
+* **Permitted:** Personal, educational, research, and noncommercial use, modification, and contributions.
+* **Prohibited:** Selling, commercial hosting, or monetizing this software or derivative works without written permission from **Prantik Ghosh**.
 
 ---
 

@@ -6,6 +6,7 @@ import React, { useState, useRef, useEffect, type SubmitEvent } from 'react'
 import { cn } from '../../utils/cn.ts'
 import { useLogout } from '../../hooks/useLogout.ts'
 import ConfirmationModal from '../common/ConfirmationModal.tsx'
+import { Input } from  '../common/index.ts'
 
 
 
@@ -32,7 +33,8 @@ const Navbar = ({ onMenuClick }: NavbarProps) => {
         return savedSearchHistory ? JSON.parse(savedSearchHistory) : [];
     });
 
-	const dropdownRef = useRef<HTMLDivElement>(null);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
 	const navigate = useNavigate();
 	const location = useLocation();
 	const isMobileSearching = location.hash === '#searching';
@@ -154,19 +156,24 @@ const Navbar = ({ onMenuClick }: NavbarProps) => {
 
 				<div className='relative flex-1'>
 					<form onSubmit={handleSearch} className='relative flex-1'>
-						<input 
-							key={searchParams.get('q') || 'mobile-empty'}
-							type='search'
-							autoFocus
-							title='Search videos...'
-							value={searchQuery}
-							onChange={(e) => setSearchQuery(e.target.value)}
-							onFocus={() => setIsSearchFocused(true)}
-							onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
-							placeholder='Search videos...'
-							className='w-full bg-zinc-100 dark:bg-zinc-900 border border-transparent focus:border-purple-600/50 rounded-full py-2 px-10 outline-none text-zinc-900 dark:text-zinc-100 transition-all text-sm'
-						/>
-						<Search className='absolute left-3 top-2.5 text-zinc-400' size={18} />
+						<Input
+                            key={searchParams.get('q') || 'mobile-empty'}
+                            ref={inputRef}
+                            type='search'
+                            title='Search videos...'
+                            placeholder='Search videos...'
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            onFocus={() => setIsSearchFocused(true)}
+                            onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
+                            leftIcon={
+                                <Search
+                                    className='size-4 cursor-pointer'
+                                    onClick={() => inputRef.current?.focus()}
+                                />
+                            }
+                            className='py-2! px-10!'
+                        />
 					</form>
 
 					{renderHistoryDropdown()}
@@ -202,18 +209,24 @@ const Navbar = ({ onMenuClick }: NavbarProps) => {
 				{/* center: search (hidden below 768px) */}
 				<div className='hidden md:flex flex-1 max-w-xl mx-8 relative'>
 					<form onSubmit={handleSearch} className='relative w-full'>
-						<input
-							key={searchParams.get('q') || 'empty'}
-							type='search'
-							title='Search videos...'
-							value={searchQuery}
-							onChange={(e) => setSearchQuery(e.target.value)}
-							onFocus={() => setIsSearchFocused(true)}
-							onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
-							placeholder='Search videos...'
-							className='w-full bg-zinc-100 dark:bg-zinc-900 border border-transparent focus:border-purple-600/50 rounded-full py-2 px-10 outline-none text-zinc-900 dark:text-zinc-100 transition-all text-sm'
-						/>
-						<Search className='absolute left-3 top-2.5 text-zinc-400' size={18} />
+                        <Input
+                            key={searchParams.get('q') || 'empty'}
+                            ref={inputRef}
+                            type='search'
+                            title='Search videos...'
+                            placeholder='Search videos...'
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            onFocus={() => setIsSearchFocused(true)}
+                            onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
+                            leftIcon={
+                                <Search
+                                    className='size-4 cursor-pointer'
+                                    onClick={() => inputRef.current?.focus()}
+                                />
+                            }
+                            className='py-2! px-10!'
+                        />
 					</form>
 
 					{renderHistoryDropdown()}
@@ -338,9 +351,9 @@ const Navbar = ({ onMenuClick }: NavbarProps) => {
 					) : (
 						<button
 							onClick={() => setLoginModalOpen(true)}
-							className='flex items-center gap-2 text-purple-600 border border-purple-600/30 hover:bg-purple-600/10 px-4 py-1.5 rounded-full font-semibold transition-all active:scale-95 cursor-pointer whitespace-nowrap text-sm'
+							className='flex items-center gap-2 text-purple-600 border border-purple-600/30 hover:bg-purple-600/10 px-2 py-2 rounded-full font-semibold transition-all active:scale-95 cursor-pointer whitespace-nowrap text-sm'
 						>
-							<UserCircle size={20} />
+							<UserCircle className='size-5' />
 							<span className='hidden sm:block'>Sign In</span>
 						</button>
 					)}
