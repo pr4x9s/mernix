@@ -300,13 +300,32 @@ const getPlaylistById = async (req: Request<PlaylistParams, {}, {}, GetAllVideos
         }
     ];
 
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.max(1, parseInt(limit, 10) || 10);
+
     const playlistAggregate = Playlist.aggregate(pipeline);
 
     const paginatedVideos = await Playlist.aggregatePaginate<VideoDetailDataResponseObj>(playlistAggregate, {
-        page: parseInt(page, 10),
-        limit: parseInt(limit, 10)
+        page: pageNum,
+        limit: limitNum
     });
-    // console.log('Paginated videos: ', paginatedVideos);
+
+    const [{ totalDocs = paginatedVideos.docs.length } = {}] = await Playlist.aggregate<{ totalDocs: number }>([
+        ...pipeline,
+        { $count: 'totalDocs' }
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(totalDocs / limitNum));
+
+    const videos = {
+        ...paginatedVideos,
+        totalDocs,
+        totalPages,
+        hasPrevPage: pageNum > 1,
+        hasNextPage: pageNum < totalPages,
+        prevPage: pageNum > 1 ? pageNum - 1 : null,
+        nextPage: pageNum < totalPages ? pageNum + 1 : null,
+    };
 
     return res
     .status(200)
@@ -315,7 +334,7 @@ const getPlaylistById = async (req: Request<PlaylistParams, {}, {}, GetAllVideos
             200,
             {
                 playlist,
-                videos: paginatedVideos
+                videos
             },
             'Playlist fetched successfully'
         )
