@@ -1,19 +1,18 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useInView } from 'react-intersection-observer'
 import { useWatchHistory } from '../../hooks/useWatchHistory.ts'
-import { Play, Clock, History, Loader2, Eye, RefreshCw, AlertCircle, Bookmark, MoreVertical } from 'lucide-react'
+import { Play, Clock, History, Loader2, Eye, Bookmark } from 'lucide-react'
 import { type VideoIdStr, type WatchHistoryVideoItem } from '../../types/types.ts'
 import { Link } from 'react-router'
 import { format, formatDistanceToNow } from 'date-fns'
 import { formatDuration } from '../../utils/formatDuration.ts'
-import SaveToPlaylistModal from '../../components/playlist/SaveToPlaylistModal.tsx'
+import { FetchNextPageErrorBanner, SaveToPlaylistModal, VideoActionsMenu } from '../../components/common/index.ts'
 
 
 
 const WatchHistory = () => {
-    const [openMenuVideoId, setOpenMenuVideoId] = useState<VideoIdStr | null>(null);
+    
     const [playlistTargetVideoId, setPlaylistTargetVideoId] = useState<VideoIdStr | null>(null);
-    const activeMenuRef = useRef<HTMLDivElement | null>(null);
 
     const {
         data,
@@ -36,29 +35,7 @@ const WatchHistory = () => {
         }
     }, [inView, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
-    useEffect(() => {
-        if (!openMenuVideoId) return;
-
-        const handleOutsideClick = (e: globalThis.MouseEvent) => {
-            if (activeMenuRef.current && !activeMenuRef.current.contains(e.target as Node)) {
-                setOpenMenuVideoId(null);
-            }
-        };
-
-        document.addEventListener('mousedown', handleOutsideClick);
-        return () => document.removeEventListener('mousedown', handleOutsideClick);
-    }, [openMenuVideoId]);
-
-    const handleToggleVideoMenu = (e: MouseEvent, videoId: VideoIdStr) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setOpenMenuVideoId((prev) => (prev === videoId ? null : videoId));
-    };
-
-    const handleOpenSaveToPlaylist = (e: MouseEvent, videoId: VideoIdStr) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setOpenMenuVideoId(null);
+    const handleOpenSaveToPlaylist = (videoId: VideoIdStr) => {
         setPlaylistTargetVideoId(videoId);
     };
 
@@ -140,8 +117,6 @@ const WatchHistory = () => {
                 {/* Video Feed Layout List */}
                 <div className='flex flex-col gap-4 sm:gap-6'>
                     {allVideos.map((video: WatchHistoryVideoItem, index) => {
-                        const isThisMenuOpen = openMenuVideoId === video._id;
-
                         return (
                             <div
                                 key={`${video._id}-${index}`}
@@ -215,40 +190,16 @@ const WatchHistory = () => {
                                             </div>
                                         </div>
 
-                                        {/* 3-dot More Actions Button */}
-                                        <div
-                                            ref={isThisMenuOpen ? activeMenuRef : null}
-                                            className='relative shrink-0 z-30'
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                            }}
-                                        >
-                                            <button
-                                                type='button'
-                                                onClick={(e) => handleToggleVideoMenu(e, video._id)}
-                                                className='p-1.5 rounded-full text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/80 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer'
-                                                title='More actions'
-                                                aria-label='More actions'
-                                            >
-                                                <MoreVertical size={16} />
-                                            </button>
-
-                                            {isThisMenuOpen && (
-                                                <div className='absolute right-0 top-full mt-1 w-44 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-lg py-1 z-40'>
-                                                    <button
-                                                        type='button'
-                                                        onClick={(e) => handleOpenSaveToPlaylist(e, video._id)}
-                                                        className='w-full px-3 py-2 text-left text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 cursor-pointer'
-                                                    >
-                                                        <Bookmark size={14} />
-                                                        <span>
-                                                            Save to playlist
-                                                        </span>
-                                                    </button>
-                                                </div>
-                                            )}
-                                        </div>
+                                        <VideoActionsMenu
+                                            placement='bottom'
+                                            items={[
+                                                {
+                                                    label: 'Save to playlist',
+                                                    icon: <Bookmark size={14} />,
+                                                    onClick: () => handleOpenSaveToPlaylist(video._id)
+                                                }
+                                            ]}
+                                        />
                                     </div>
 
                                     {/* Creator Profile Strip */}
@@ -282,40 +233,13 @@ const WatchHistory = () => {
                     })}
                 </div>
 
-                {/* Next-Page Error Retry Banner */}
-                {isFetchNextPageError && (
-                    <div className='flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 mt-6 rounded-2xl border border-red-500/20 bg-red-500/5 text-xs text-red-600 dark:text-red-400'>
-                        <span className='inline-flex items-center gap-2 font-medium'>
-                            <AlertCircle size={15} className='shrink-0' />
-                            Failed to load more watch history.
-                        </span>
-                        <button
-                            type='button'
-                            onClick={() => (fetchNextPage as () => void)()}
-                            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 font-semibold transition-colors cursor-pointer'
-                        >
-                            <RefreshCw size={13} />
-                            Retry
-                        </button>
-                    </div>
-                )}
-
                 {/* Bottom Infinite Scroll Target Element */}
                 {isFetchNextPageError ? (
-                    <div className='flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 mt-6 rounded-2xl border border-red-500/20 bg-red-500/5 text-xs text-red-600 dark:text-red-400'>
-                        <span className='inline-flex items-center gap-2 font-medium'>
-                            <AlertCircle size={15} className='shrink-0' />
-                            Failed to load more videos.
-                        </span>
-                        <button
-                            type='button'
-                            onClick={() => (fetchNextPage as () => void)()}
-                            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 font-semibold transition-colors cursor-pointer'
-                        >
-                            <RefreshCw size={13} />
-                            Retry
-                        </button>
-                    </div>
+                    <FetchNextPageErrorBanner
+                        message='Failed to load more watch history videos.'
+                        onRetry={() => (fetchNextPage as () => void)()}
+                        isRetrying={isFetchingNextPage}
+                    />
                 ) : (
                     <div
                         ref={ref}
