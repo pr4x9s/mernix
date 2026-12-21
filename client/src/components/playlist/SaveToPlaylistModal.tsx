@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useInView } from 'react-intersection-observer'
-import { AlertCircle, Check, Loader2, Plus, RefreshCw, X } from 'lucide-react'
+import { AlertCircle, Check, Loader2, Plus, X } from 'lucide-react'
 import { useAddVideoToPlaylist, useRemoveVideoToPlaylist, useUserPlaylists } from '../../hooks/usePlaylists.ts'
 import { useAuthStore } from '../../store/authStore.ts'
 import type { PlaylistIdStr, UserPlaylistSummary, VideoIdStr } from '../../types/types.ts'
-import { Button, PlaylistFormModal } from '../common/index.ts'
+import { Button, FetchNextPageErrorBanner, PlaylistFormModal } from '../common/index.ts'
 
 
 
@@ -271,30 +271,24 @@ const SaveToPlaylistModal = ({ isOpen, onClose, videoId }: SaveToPlaylistModalPr
                                 ))}
 
                                 {isFetchNextPageError ? (
-                                    <div className='flex items-center justify-between gap-2 px-3 py-2 mt-1 rounded-xl border border-red-500/20 bg-red-500/5 text-xs text-red-600 dark:text-red-400'>
-                                        <span className='inline-flex items-center gap-1.5 font-medium truncate'>
-                                            <AlertCircle size={13} className='shrink-0' />
-                                            Failed to load more.
-                                        </span>
-                                        <button
-                                            type='button'
-                                            onClick={() => (fetchNextPage as () => void)()}
-                                            className='inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 font-semibold shrink-0 transition-colors cursor-pointer'
-                                        >
-                                            <RefreshCw size={12} />
-                                            Retry
-                                        </button>
-                                    </div>
+                                    <FetchNextPageErrorBanner 
+                                        compact={true}
+                                        message='Failed to load more playlists.'
+                                        onRetry={() => (fetchNextPage as () => void)()}
+                                        isRetrying={isFetchingNextPage}
+                                    />
                                 ) : hasNextPage ? (
                                     <div
                                         ref={loadMoreRef}
                                         className='py-2 flex justify-center'
                                     >
                                         {isFetchingNextPage && (
-                                            <Loader2
-                                                size={16}
-                                                className='animate-spin text-purple-600'
-                                            />
+                                            <span title='Loading more playlists...'>
+                                                <Loader2
+                                                    size={16}
+                                                    className='animate-spin text-purple-600'
+                                                />
+                                            </span>
                                         )}
                                     </div>
                                 ) : null}
