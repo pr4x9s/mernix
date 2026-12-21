@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useInView } from 'react-intersection-observer'
-import { AlertCircle, ListVideo, Loader2, Plus, RefreshCw } from 'lucide-react'
+import { AlertCircle, ListVideo, Loader2, Plus } from 'lucide-react'
 import { useDeletePlaylist, useUserPlaylists } from '../../hooks/usePlaylists.ts'
 import type { UserPlaylistSummary } from '../../types/types.ts'
-import { Button, ConfirmationModal, PlaylistCard, PlaylistFormModal } from '../common/index.ts'
+import { Button, ConfirmationModal, FetchNextPageErrorBanner, PlaylistCard, PlaylistFormModal } from '../common/index.ts'
 
 
 
@@ -126,35 +126,27 @@ const PlaylistGrid = ({
                             />
                         ))}
                     </div>
-
                     {isFetchNextPageError ? (
-                        <div className='flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 mt-6 rounded-2xl border border-red-500/20 bg-red-500/5 text-xs text-red-600 dark:text-red-400'>
-                            <span className='inline-flex items-center gap-2 font-medium'>
-                                <AlertCircle size={15} className='shrink-0' />
-                                Failed to load more playlists.
-                            </span>
-                            <button
-                                type='button'
-                                onClick={() => (fetchNextPage as () => void)()}
-                                className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 font-semibold transition-colors cursor-pointer'
+                        <FetchNextPageErrorBanner
+                            message='Failed to load more playlists.'
+                            onRetry={() => (fetchNextPage as () => void)()}
+                            isRetrying={isFetchingNextPage}
+                        />
+                    ) : (
+                        hasNextPage && (
+                            <div
+                                ref={loadMoreRef}
+                                className='flex justify-center py-8'
                             >
-                                <RefreshCw size={13} />
-                                Retry
-                            </button>
-                        </div>
-                    ) : hasNextPage ? (
-                        <div
-                            ref={loadMoreRef}
-                            className='flex justify-center py-8'
-                        >
-                            {isFetchingNextPage && (
-                                <Loader2
-                                    size={20}
-                                    className='animate-spin text-purple-600'
-                                />
-                            )}
-                        </div>
-                    ) : null}
+                                {isFetchingNextPage && (
+                                    <div className='flex items-center gap-2.5 text-purple-600 dark:text-purple-400 font-medium bg-purple-50 dark:bg-purple-950/30 px-4 py-2 rounded-full border border-purple-100 dark:border-purple-900/40 text-sm'>
+                                        <Loader2 className='size-4 animate-spin' />
+                                        <span>Loading more playlists...</span>
+                                    </div>
+                                )}
+                            </div>
+                        )
+                    )}
                 </>
             )}
 
