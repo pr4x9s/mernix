@@ -31,7 +31,8 @@ interface SidebarItemProps {
 
 const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
 
-	const { user } = useAuthStore();
+    const { user, isAuthenticated } = useAuthStore();
+    const authUserSlug = isAuthenticated ? `/c/${user?.username}` : '/c/you';
 
 	const menuGroups: MenuGroup[] = [
 		{
@@ -54,7 +55,7 @@ const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
 				{
 					name: 'Your Channel',
 					icon: UserSquare,
-					slug: `/c/${user?.username}`
+					slug: authUserSlug
 				},
 				{
 					name: 'Watch History',
@@ -106,7 +107,7 @@ const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
 			<aside
 				className={cn(
 					// global shared properties
-					'top-16 h-[calc(100vh-64px)] overflow-y-auto bg-white dark:bg-zinc-950 transition-all duration-300 ease-in-out z-40 scrollbar-thin',
+					'top-16 h-[calc(100vh-64px)] overflow-y-auto bg-white dark:bg-zinc-950 transition-all duration-300 ease-in-out z-40 scrollbar-thin overflow-x-hidden',
 
 					// mobile-first hidden layout defaults
 					'fixed -left-full w-64 shadow-2xl',

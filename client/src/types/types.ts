@@ -94,6 +94,7 @@ export interface GetVideosQueryParams {
     sortBy?: string;
     sortType?: 'asc' | 'desc';
     userId?: string;
+    videoId?: VideoIdStr;
 }
 
 export interface PublishVideoPayload {
@@ -149,13 +150,29 @@ export interface ChannelSubscriberItem {
     createdAt: string;
 }
 
-// ========= Utility based types =========
+export type PlaylistIdStr = string;
 
-// export type LoginData = Pick<User, 'password'> & {
-//     userIdentity?: string;
-//     email?: string;
-//     username?: string;
-// }
+export interface PlaylistItem {
+    _id: PlaylistIdStr;
+    name: string;
+    description: string;
+    videos: string[] | VideoFeedItem[];
+    owner: string;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface UserPlaylistSummary {
+    _id: PlaylistIdStr;
+    name: string;
+    description: string;
+    videoCount: number;
+    thumbnailVideo?: string;
+    updatedAt: string;
+    containsVideo?: boolean;
+}
+
+// ========= Utility based types =========
 
 export type UpdateAccountData = Partial<Pick<User, 'firstName' | 'lastName' | 'email'>>;
 
@@ -169,11 +186,6 @@ export interface ChannelProfile extends Pick<User, '_id' | 'firstName' | 'lastNa
     channelsSubscribedToCount: number;
     isSubscribed: boolean;
 }
-
-// export type RegisterData = Pick<Required<User>, 'username' | 'email' | 'firstName' | 'lastName' | 'password'> & {
-//     avatar: FileList;
-//     coverImage?: FileList;
-// };
 
 export type WatchHistoryVideoOwner = Pick<User, '_id' | 'firstName' | 'lastName' | 'username' | 'avatar'>;
 
@@ -205,5 +217,10 @@ export type ChannelSubscriberUser = Pick<User, 'firstName' | 'lastName' | 'usern
 export type SubscribedChannelsPaginatedResponse = PaginatedResponse<SubscribedChannelItem>;
 
 export type ChannelSubscribersPaginatedResponse = PaginatedResponse<ChannelSubscriberItem>;
+
+export interface PlaylistDetailsResponse {
+    playlist: Pick<PlaylistItem, '_id' | 'name' | 'description' | 'owner'>
+    videos: PaginatedResponse<VideoFeedItem>;
+}
 
 // ========= Utility based types =========

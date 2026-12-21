@@ -204,7 +204,7 @@ const Subscriptions = () => {
                                             type='button'
                                             disabled={isToggling}
                                             onClick={() => setSelectedChannel(channel)}
-                                            className='hover:bg-red-500/10! hover:text-red-500 dark:hover:bg-red-500/15 dark:hover:text-red-400 transition-colors disabled:opacity-50 cursor-pointer'
+                                            className='hover:bg-red-500/10! text-red-500 hover:text-red-600 transition-colors disabled:opacity-50 cursor-pointer'
                                             title='Unsubscribe'
                                             aria-label='Unsubscribe'
                                             role='button'
