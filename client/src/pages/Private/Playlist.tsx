@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { format, formatDistanceToNow } from 'date-fns'
-import { AlertCircle, ArrowLeft, Clock, Eye, Globe, ListVideo, Loader2, Lock, Pencil, Play, RefreshCw, Trash2 } from 'lucide-react'
+import { ArrowLeft, Clock, Eye, Globe, ListVideo, Loader2, Lock, Pencil, Play, Trash2 } from 'lucide-react'
 import { Commet } from 'react-loading-indicators'
 import { useDeletePlaylist, usePlaylistById, useRemoveVideoToPlaylist } from '../../hooks/usePlaylists.ts'
 import { useAuthStore } from '../../store/authStore.ts'
 import type { PlaylistIdStr, VideoIdStr } from '../../types/types.ts'
 import { formatDuration } from '../../utils/formatDuration.ts'
-import { Button, ConfirmationModal, PlaylistFormModal } from '../../components/common/index.ts'
+import { Button, ConfirmationModal, FetchNextPageErrorBanner, PlaylistFormModal } from '../../components/common/index.ts'
 import { useInView } from 'react-intersection-observer'
 
 
@@ -419,20 +419,11 @@ const Playlist = () => {
                                 ))}
 
                                 {isFetchNextPageError ? (
-                                    <div className='flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 rounded-2xl border border-red-500/20 bg-red-500/5 text-xs text-red-600 dark:text-red-400'>
-                                        <span className='inline-flex items-center gap-2 font-medium'>
-                                            <AlertCircle size={15} className='shrink-0' />
-                                            Failed to load more videos.
-                                        </span>
-                                        <button
-                                            type='button'
-                                            onClick={() => (fetchNextPage as () => void)()}
-                                            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 font-semibold transition-colors cursor-pointer'
-                                        >
-                                            <RefreshCw size={13} />
-                                            Retry
-                                        </button>
-                                    </div>
+                                    <FetchNextPageErrorBanner 
+                                        message='Failed to load more videos.'
+                                        onRetry={() => (fetchNextPage as () => void)()}
+                                        isRetrying={isFetchingNextPage}
+                                    />
                                 ) : hasNextPage ? (
                                     <div
                                         ref={loadMoreRef}
